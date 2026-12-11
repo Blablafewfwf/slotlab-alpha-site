@@ -133,7 +133,7 @@ body {
   position: relative;
   background:
     linear-gradient(180deg, rgba(7,8,13,.24), rgba(7,8,13,.48)),
-    url('/apps/consumer/assets/cabinet-bg.webp') center 48% / cover no-repeat,
+    url('assets/cabinet-bg.webp') center 48% / cover no-repeat,
     radial-gradient(240px 180px at 100% 38%, rgba(156, 104, 232, 0.08), transparent 75%),
     linear-gradient(180deg, #191a29, #0d1019 72%);
   border: 1px solid rgba(255, 215, 106, 0.3);
@@ -145,7 +145,7 @@ body {
 .cabinet.feature-active {
   background-image:
     linear-gradient(180deg, rgba(7,8,13,.18), rgba(7,8,13,.42)),
-    url('/apps/consumer/assets/cabinet-bg-alternate.webp'),
+    url('assets/cabinet-bg-alternate.webp'),
     radial-gradient(240px 180px at 100% 38%, rgba(156,104,232,.08), transparent 75%),
     linear-gradient(180deg, #191a29, #0d1019 72%);
   background-size: auto, cover, auto, auto;

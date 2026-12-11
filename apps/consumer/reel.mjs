@@ -41,7 +41,7 @@ export function symbolMarkupFor(sym) {
   const label = sym === 'WILD' ? '<b class="symbol-label">WILD</b>' : '';
   // WebP at 256px: the art is drawn at ~44-70px, so this keeps it crisp on
   // retina screens while staying ~20 KB instead of ~300 KB.
-  return `<span class="glyph glyph-art" data-art-symbol="${sym}"><img class="symbol-img" src="/apps/consumer/assets/${file}" alt="" width="256" height="256" decoding="async" draggable="false">${label}</span>`;
+  return `<span class="glyph glyph-art" data-art-symbol="${sym}"><img class="symbol-img" src="assets/${file}" alt="" width="256" height="256" decoding="async" draggable="false">${label}</span>`;
 }
 
 export function randomSymbol() {

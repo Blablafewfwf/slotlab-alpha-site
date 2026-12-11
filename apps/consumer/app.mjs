@@ -166,7 +166,7 @@ function maybeSay(context, chance = 0.5) {
 }
 
 function voiceLine(context, vars) {
-  return `<div class="voice-line"><span class="unit-face" aria-hidden="true"><img src="/apps/consumer/assets/unit7-face.webp" alt="" decoding="async" draggable="false"></span><span class="voice-quote"><small>UNIT 7</small>${fillLine(voice(context), vars)}</span></div>`;
+  return `<div class="voice-line"><span class="unit-face" aria-hidden="true"><img src="assets/unit7-face.webp" alt="" decoding="async" draggable="false"></span><span class="voice-quote"><small>UNIT 7</small>${fillLine(voice(context), vars)}</span></div>`;
 }
 
 /** Announce a deterministic Mission-only score modifier before its spin. */
