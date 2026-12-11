@@ -378,30 +378,22 @@ const SPARK_TAG_CLASS = Object.freeze({
 });
 
 /**
- * Show what this spin earned. A real line or scatter win gets the numbers: they
- * explain which cells paid. A dry spin still earns steady yield, but printing
- * "+0.40" over six symbols looks like six tiny wins, so it gets a quiet glow
- * instead and the strip underneath carries the score.
+ * A soft glow over every cell that earned yield this spin, coloured by
+ * archetype. Numbers over the cells read as tiny wins even on a paying spin,
+ * so the banner carries the arithmetic and the cells only show which symbols
+ * are working. Presentation only; it never touches the score.
  */
-function sparkReels(cells, states, won) {
+function sparkReels(cells, states) {
   if (reduceMotion || !cells || !states) return;
   states.forEach((state, col) => {
     state.cells.slice(0, 3).forEach((cell, row) => {
       const info = cells[col]?.[row];
       if (!info || !(info.points > 0)) return;
       const el = document.createElement('span');
-      if (!won) {
-        el.className = `spark-glow ${SPARK_TAG_CLASS[info.tag] ?? ''}`.trim();
-        el.style.animationDelay = `${col * 28 + row * 16}ms`;
-        cell.appendChild(el);
-        window.setTimeout(() => el.remove(), 1200);
-        return;
-      }
-      el.className = `spark ${SPARK_TAG_CLASS[info.tag] ?? ''}`.trim();
-      el.textContent = `+${info.points < 1 ? info.points.toFixed(2) : info.points.toFixed(1)}`;
+      el.className = `spark-glow ${SPARK_TAG_CLASS[info.tag] ?? ''}`.trim();
       el.style.animationDelay = `${col * 28 + row * 16}ms`;
       cell.appendChild(el);
-      window.setTimeout(() => el.remove(), 1500);
+      window.setTimeout(() => el.remove(), 1200);
     });
   });
 }
@@ -1039,7 +1031,7 @@ async function playRound() {
     // Sparks belong to the reels that just landed, so they use the states the
     // animation actually built — not the module-level ones from first paint.
     const parts = scoreBreakdown(round, build);
-    sparkReels(parts.cells, states, parts.hasLineWin);
+    sparkReels(parts.cells, states);
     if (round.feature) await animateFeature(round.feature);
 
     // A round that was in flight when the run was replaced (new run, abandon)

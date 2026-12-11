@@ -616,30 +616,14 @@ body {
 }
 
 /* Mission yield sparks: "+0.14" rising off the cell that earned it. */
-.spark {
-  position: absolute;
-  right: 3px;
-  top: 3px;
-  font-size: 10px;
-  font-weight: 900;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: .2px;
-  pointer-events: none;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, .9);
-  animation: sparkRise 1.15s ease-out forwards;
-}
+/* Colours are shared by the yield glow; each archetype gets its own tint. */
 .spark-high { color: #9ff5e6; }
 .spark-low { color: #cfd7ea; }
 .spark-wild { color: #dcbcff; }
 .spark-feature { color: var(--gold); }
-@keyframes sparkRise {
-  0% { opacity: 0; transform: translateY(7px) scale(.85); }
-  20% { opacity: 1; transform: translateY(0) scale(1); }
-  100% { opacity: 0; transform: translateY(-16px) scale(1); }
-}
 
-/* A dry spin still earns yield, but numbers over every symbol read as tiny
-   wins. A soft glow shows which symbols are working without claiming a payout. */
+/* Numbers over every symbol read as tiny wins, so a soft glow shows which
+   symbols are working and the banner carries the arithmetic instead. */
 .spark-glow {
   position: absolute;
   inset: 3px;
@@ -1452,7 +1436,6 @@ html { -webkit-text-size-adjust: 100%; }
   .controls .ghost { padding: 0 12px; font-size: 12px; }
   .controls .spin { letter-spacing: 2px; }
   .mission-event-glyph { flex-basis: 24px; width: 24px; height: 24px; font-size: 16px; }
-  .spark { font-size: 9px; right: 2px; top: 2px; }
 }
 
 /* Short screens: landscape phones and small windows. The cabinet background is

@@ -233,7 +233,7 @@ export function impactSound(tier) {
 // in a pocket does not burn battery.
 // ---------------------------------------------------------------------------
 
-const MUSIC_LEVEL = 0.5;
+const MUSIC_LEVEL = 1;
 const MUSIC_BPM = 84;
 const MUSIC_BEAT = 60 / MUSIC_BPM;
 const MUSIC_STEP = MUSIC_BEAT / 2;
@@ -280,7 +280,7 @@ function padVoice(freq, when, dur) {
   }
   low.connect(g).connect(bus());
   g.gain.setValueAtTime(0.0001, when);
-  g.gain.exponentialRampToValueAtTime(0.014, when + 0.6);
+  g.gain.exponentialRampToValueAtTime(0.024, when + 0.6);
   g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
 }
 
@@ -292,7 +292,7 @@ function bassVoice(freq, when, dur) {
   o.frequency.setValueAtTime(freq, when);
   o.frequency.exponentialRampToValueAtTime(freq * 0.82, when + dur);
   g.gain.setValueAtTime(0.0001, when);
-  g.gain.exponentialRampToValueAtTime(0.05, when + 0.04);
+  g.gain.exponentialRampToValueAtTime(0.075, when + 0.04);
   g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
   o.connect(g).connect(bus());
   o.start(when);
@@ -306,7 +306,7 @@ function pluckVoice(freq, when) {
   o.type = 'triangle';
   o.frequency.value = freq;
   g.gain.setValueAtTime(0.0001, when);
-  g.gain.exponentialRampToValueAtTime(0.012, when + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.02, when + 0.01);
   g.gain.exponentialRampToValueAtTime(0.0001, when + 0.42);
   o.connect(g).connect(bus());
   o.start(when);
