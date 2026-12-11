@@ -10,8 +10,9 @@ import { DEFAULT_BET, BET_PRESETS, WILD, SCATTER, PAYTABLE, SCATTER_PAYS, FREE_S
 import { scatterCells } from '../../src/core/evaluate.mjs';
 import { spinAll, createReel, paintGrid, decorativeGrid } from './reel.mjs';
 import {
-  spinSound, featureUnlockSound, setMuted, lineTickSound, anticipationSound, tierSound, coinSound,
+  spinSound, featureUnlockSound, setMuted, lineTickSound, anticipationSound, tierSound,
   reelStopSound, upgradeSound, missionEventSound, actClearSound, actFailSound, runCompleteSound,
+  impactSound, startMusic, stopMusic, pauseMusic, resumeMusic, duckMusic,
 } from './audio.mjs';
 import { createVoice, fillLine, CHAPTERS, chaptersFor, epilogueFor, addFragment, hasFragment } from './story.mjs';
 import { missionEventForSpin, applyMissionEvent } from './mission-events.mjs';
@@ -41,6 +42,8 @@ const missionEventMultiplier = document.getElementById('missionEventMultiplier')
 const missionEventNote = document.getElementById('missionEventNote');
 const cabinet = document.getElementById('cabinet');
 const coinLayer = document.getElementById('coinLayer');
+const fxFlash = document.getElementById('fxFlash');
+const fxRays = document.getElementById('fxRays');
 const voiceEl = document.getElementById('voice');
 const voiceText = document.getElementById('voiceText');
 const panel = document.getElementById('panel');
@@ -67,6 +70,11 @@ const toastEl = document.getElementById('toast') ?? (() => { const t = document.
 function loadLang() {
   const saved = localStorage.getItem('slotlab.lang');
   return LANGS.includes(saved) ? saved : DEFAULT_LANG;
+}
+
+/** The sound switch survives a reload; before this it silently came back on. */
+function loadSoundOn() {
+  return localStorage.getItem('slotlab.sound') !== 'off';
 }
 
 function loadRunSave() {
@@ -108,7 +116,7 @@ const state = {
     best: loadRunBest(),
   },
   fair: { serverSeed: randomSeedHex(32), clientSeed: randomSeedHex(8), nonce: 0 },
-  soundOn: true,
+  soundOn: loadSoundOn(),
   busy: false,
   autoTimer: null,
   autoRunning: false,
@@ -251,22 +259,78 @@ function resetBanner() {
   cabinet.classList.remove('attract');
 }
 
-function burst(tier) {
+/**
+ * How loud each tier is allowed to be. Coin counts stay modest: on a phone the
+ * whole cabinet is ~400 px wide, and 44 dots is already a lot of movement.
+ */
+const CELEBRATION = Object.freeze({
+  big: { coins: 14, rays: false, rain: 0 },
+  mega: { coins: 26, rays: true, rain: 0 },
+  legendary: { coins: 44, rays: true, rain: 12 },
+});
+
+function flashCabinet() {
+  fxFlash.classList.remove('on');
+  void fxFlash.offsetWidth;
+  fxFlash.classList.add('on');
+  window.setTimeout(() => fxFlash.classList.remove('on'), 650);
+}
+
+function spawnCoin(index, total) {
+  const depth = index % 3;
+  const coin = document.createElement('i');
+  const size = [5, 7, 10][depth];
+  coin.className = 'coin';
+  coin.style.setProperty('--size', `${size}px`);
+  coin.style.setProperty('--blur', depth === 0 ? '0.8px' : '0px');
+  coin.style.setProperty('--dx', `${(Math.random() * 2 - 1) * (120 + depth * 30)}px`);
+  coin.style.setProperty('--dy', `${-40 - Math.random() * (90 + depth * 30)}px`);
+  coin.style.setProperty('--spin', `${Math.random() * 540 - 270}deg`);
+  coin.style.animationDelay = `${index * Math.max(9, 18 - Math.round(total / 6))}ms`;
+  coinLayer.appendChild(coin);
+  window.setTimeout(() => coin.remove(), 1700 + index * 18);
+}
+
+/** Legendary only: a slow rain of coins from the top edge. */
+function spawnRain(index) {
+  const coin = document.createElement('i');
+  coin.className = 'coin rain';
+  coin.style.setProperty('--size', `${6 + Math.random() * 5}px`);
+  coin.style.setProperty('--left', `${8 + Math.random() * 84}%`);
+  coin.style.setProperty('--fall', `${260 + Math.random() * 200}px`);
+  coin.style.setProperty('--dx', `${(Math.random() * 2 - 1) * 40}px`);
+  coin.style.animationDelay = `${index * 55}ms`;
+  coinLayer.appendChild(coin);
+  window.setTimeout(() => coin.remove(), 2000 + index * 60);
+}
+
+/**
+ * One win, one celebration, scaled to the tier. Impact sound and music ducking
+ * always happen (they cost nothing and carry the moment); the flash, rays and
+ * coins are dropped under "reduce motion".
+ */
+function celebrate(tier) {
+  const cfg = CELEBRATION[tier];
+  if (!cfg) return;
+  impactSound(tier);
+  duckMusic(tier === 'legendary' ? 0.22 : 0.35, tier === 'legendary' ? 1300 : 900);
   if (reduceMotion) return;
-  const counts = { big: 8, mega: 16, legendary: 26 };
-  const n = counts[tier] ?? 0;
-  if (n === 0) return;
-  coinSound();
-  for (let i = 0; i < n; i++) {
-    const coin = document.createElement('i');
-    coin.className = 'coin';
-    coin.style.setProperty('--dx', `${(Math.random() * 2 - 1) * 150}px`);
-    coin.style.setProperty('--dy', `${-30 - Math.random() * 130}px`);
-    coin.style.setProperty('--spin', `${Math.random() * 540 - 270}deg`);
-    coin.style.animationDelay = `${i * 16}ms`;
-    coinLayer.appendChild(coin);
-    window.setTimeout(() => coin.remove(), 1600 + i * 16);
+
+  flashCabinet();
+  if (cfg.rays) {
+    fxRays.classList.remove('on');
+    void fxRays.offsetWidth;
+    fxRays.classList.add('on');
+    window.setTimeout(() => fxRays.classList.remove('on'), 1650);
   }
+  for (let i = 0; i < cfg.coins; i++) spawnCoin(i, cfg.coins);
+  for (let i = 0; i < cfg.rain; i++) spawnRain(i);
+
+  cabinet.classList.remove('hit-glow-big', 'hit-glow-mega', 'hit-glow-legendary');
+  void cabinet.offsetWidth;
+  const glow = `hit-glow-${tier}`;
+  cabinet.classList.add(glow);
+  window.setTimeout(() => cabinet.classList.remove(glow), 1100);
 }
 
 function shake(tier) {
@@ -288,7 +352,7 @@ function shake(tier) {
 function showWin({ amount, tier, unit, silent = false, quiet = false, sub = '', zero = false }) {
   const label = tierLabel(tier);
   const unitText = unit === 'run points' ? t('win.unit.runPoints') : t('win.unit.tokens');
-  winBanner.className = `win-banner show tier-${tier}${sub ? ' has-sub' : ''}`;
+  winBanner.className = `win-banner show tier-${tier}${sub ? ' has-sub' : ''}${tier !== 'nice' ? ' pop' : ''}`;
 
   const main = zero
     ? `<span class="win-total win-none">${t('win.none')}</span>`
@@ -304,7 +368,7 @@ function showWin({ amount, tier, unit, silent = false, quiet = false, sub = '', 
   }
 
   if (!silent && !zero) tierSound(tier);
-  if (!quiet && !zero && tier !== 'nice') { shake(tier); burst(tier); }
+  if (!quiet && !zero && tier !== 'nice') { shake(tier); celebrate(tier); }
 }
 
 // ------------------------------------------------------- Mission score reveal
@@ -314,17 +378,25 @@ const SPARK_TAG_CLASS = Object.freeze({
 });
 
 /**
- * Pop a small "+0.14" over every cell that earned yield this spin, coloured by
- * archetype. This is the moment the player sees their cards working; it is
- * presentation only and never touches the score itself.
+ * Show what this spin earned. A real line or scatter win gets the numbers: they
+ * explain which cells paid. A dry spin still earns steady yield, but printing
+ * "+0.40" over six symbols looks like six tiny wins, so it gets a quiet glow
+ * instead and the strip underneath carries the score.
  */
-function sparkReels(cells, states) {
+function sparkReels(cells, states, won) {
   if (reduceMotion || !cells || !states) return;
   states.forEach((state, col) => {
     state.cells.slice(0, 3).forEach((cell, row) => {
       const info = cells[col]?.[row];
       if (!info || !(info.points > 0)) return;
       const el = document.createElement('span');
+      if (!won) {
+        el.className = `spark-glow ${SPARK_TAG_CLASS[info.tag] ?? ''}`.trim();
+        el.style.animationDelay = `${col * 28 + row * 16}ms`;
+        cell.appendChild(el);
+        window.setTimeout(() => el.remove(), 1200);
+        return;
+      }
       el.className = `spark ${SPARK_TAG_CLASS[info.tag] ?? ''}`.trim();
       el.textContent = `+${info.points < 1 ? info.points.toFixed(2) : info.points.toFixed(1)}`;
       el.style.animationDelay = `${col * 28 + row * 16}ms`;
@@ -359,10 +431,9 @@ function showScore(parts) {
   }
 
   winBanner.className = 'win-banner show yield-only';
-  const scaled = parts.multiplier > 1
-    ? `<span class="win-breakdown">×${parts.multiplier} = ${parts.points.toFixed(2)}</span>`
-    : '';
-  winBanner.innerHTML = `<span class="win-yield">${t('win.yieldOnly', { n: parts.sparkPoints.toFixed(2) })}</span>${scaled}`;
+  const event = parts.multiplier > 1 ? `<span class="win-event">×${parts.multiplier}</span>` : '';
+  winBanner.innerHTML = `<span class="win-noscore">${t('win.none')}</span>`
+    + `<span class="win-score">${t('win.missionScore')} +${parts.points.toFixed(2)}</span>${event}`;
   return 'nice';
 }
 
@@ -968,7 +1039,7 @@ async function playRound() {
     // Sparks belong to the reels that just landed, so they use the states the
     // animation actually built — not the module-level ones from first paint.
     const parts = scoreBreakdown(round, build);
-    sparkReels(parts.cells, states);
+    sparkReels(parts.cells, states, parts.hasLineWin);
     if (round.feature) await animateFeature(round.feature);
 
     // A round that was in flight when the run was replaced (new run, abandon)
@@ -1959,6 +2030,7 @@ function applyLanguage() {
     btn.setAttribute('aria-pressed', String(on));
   }
   if (state.missionEvent) presentMissionEvent(state.missionEvent, { sound: false });
+  syncSoundButton();
 
   updateControls();
   if (!overlay.classList.contains('hidden')) {
@@ -2249,7 +2321,37 @@ function closeAutoMenu() {
 }
 document.getElementById('betUp').addEventListener('click', () => { state.bet = Math.min(200, state.bet + 10); localStorage.setItem('slotlab.bet', String(state.bet)); });
 document.getElementById('betDown').addEventListener('click', () => { state.bet = Math.max(10, state.bet - 10); localStorage.setItem('slotlab.bet', String(state.bet)); });
-document.getElementById('soundBtn').addEventListener('click', () => { state.soundOn = !state.soundOn; setMuted(!state.soundOn); });
+const soundBtn = document.getElementById('soundBtn');
+
+function syncSoundButton() {
+  soundBtn.classList.toggle('muted', !state.soundOn);
+  soundBtn.setAttribute('aria-pressed', String(state.soundOn));
+  soundBtn.dataset.i18nTitle = state.soundOn ? 'ui.sound' : 'ui.soundOff';
+  soundBtn.dataset.i18nAria = state.soundOn ? 'ui.sound' : 'ui.soundOff';
+  soundBtn.title = t(soundBtn.dataset.i18nTitle);
+  soundBtn.setAttribute('aria-label', t(soundBtn.dataset.i18nAria));
+}
+
+soundBtn.addEventListener('click', () => {
+  state.soundOn = !state.soundOn;
+  localStorage.setItem('slotlab.sound', state.soundOn ? 'on' : 'off');
+  setMuted(!state.soundOn);
+  if (state.soundOn) startMusic();
+  else stopMusic();
+  syncSoundButton();
+});
+
+setMuted(!state.soundOn);
+
+// Browsers refuse audio until the player taps something; that first tap starts
+// the music bed, if sound is on.
+window.addEventListener('pointerdown', () => { if (state.soundOn) startMusic(); }, { passive: true, once: true });
+
+// A hidden tab stops scheduling notes; coming back resumes them.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) pauseMusic();
+  else resumeMusic();
+});
 featureSkipBtn.addEventListener('click', () => { state.featureSkip = true; });
 
 for (const tab of document.querySelectorAll('.tabs button')) {

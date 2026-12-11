@@ -73,6 +73,11 @@ body {
   font-size: 16px;
   cursor: pointer;
 }
+/* muted: dimmed, with a red slash so the state is visible, not just remembered */
+.icon-btn.muted {
+  opacity: .55;
+  background-image: linear-gradient(135deg, transparent 45%, var(--red) 45%, var(--red) 55%, transparent 55%);
+}
 
 /* --- language switch --- */
 .lang-switch {
@@ -197,6 +202,22 @@ body {
   border: 1px solid rgba(140, 180, 230, .2);
 }
 .win-banner .win-yield { font-weight: 800; letter-spacing: .3px; }
+.win-banner .win-noscore {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  opacity: .7;
+}
+.win-banner .win-score { font-weight: 800; letter-spacing: .3px; }
+.win-banner .win-event {
+  font-size: 10px;
+  font-weight: 900;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: rgba(63, 230, 200, .16);
+  color: var(--cyan);
+}
 .win-banner .win-breakdown {
   font-size: 10px;
   font-weight: 700;
@@ -243,11 +264,12 @@ body {
   position: absolute;
   left: 50%;
   bottom: 42%;
-  width: 7px;
-  height: 7px;
+  width: var(--size, 7px);
+  height: var(--size, 7px);
   border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, #fff6c9, var(--gold) 55%, #9a6b00);
   box-shadow: 0 0 8px rgba(245, 197, 66, 0.7);
+  filter: blur(var(--blur, 0));
   animation: coinfly 0.95s cubic-bezier(.2, .6, .3, 1) forwards;
 }
 @keyframes coinfly {
@@ -257,6 +279,80 @@ body {
     transform: translate(calc(-50% + var(--dx)), var(--dy)) rotate(var(--spin)) scale(1);
     opacity: 0;
   }
+}
+/* legendary only: coins falling from the top edge */
+.coin.rain {
+  left: var(--left);
+  bottom: auto;
+  top: -10px;
+  animation: coinrain 1.3s cubic-bezier(.3, .5, .5, 1) forwards;
+}
+@keyframes coinrain {
+  0% { transform: translate(-50%, 0) scale(0.7); opacity: 0; }
+  10% { opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--dx)), var(--fall)) rotate(200deg); opacity: 0; }
+}
+
+/* celebration layers: gold flash and rotating light rays behind the banner */
+.fx-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: inherit;
+}
+.fx-flash {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(120% 90% at 50% 30%, rgba(255, 243, 176, .5), rgba(245, 197, 66, .18) 45%, transparent 75%);
+}
+.fx-flash.on { animation: fxFlash .6s ease-out; }
+@keyframes fxFlash {
+  0% { opacity: 0; }
+  18% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.fx-rays {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 160%;
+  aspect-ratio: 1;
+  background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(245, 197, 66, .16) 0deg 6deg, transparent 6deg 24deg);
+  opacity: 0;
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 0 30%, transparent 68%);
+  mask-image: radial-gradient(circle at 50% 50%, #000 0 30%, transparent 68%);
+}
+.fx-rays.on { animation: fxRays 1.6s ease-out; }
+@keyframes fxRays {
+  0% { opacity: 0; transform: translateX(-50%) rotate(0deg); }
+  20% { opacity: .85; }
+  100% { opacity: 0; transform: translateX(-50%) rotate(38deg); }
+}
+
+/* the cabinet takes the hit */
+.cabinet.hit-glow-big { animation: hitGlow .5s ease-out; }
+.cabinet.hit-glow-mega { animation: hitGlow .7s ease-out; }
+.cabinet.hit-glow-legendary { animation: hitGlowLg 1s ease-out; }
+@keyframes hitGlow {
+  0% { box-shadow: 0 18px 46px rgba(0, 0, 0, 0.5), 0 0 26px rgba(189, 132, 37, 0.08), inset 0 1px 0 rgba(255,255,255,0.08); }
+  20% { box-shadow: 0 18px 46px rgba(0, 0, 0, 0.5), 0 0 40px rgba(245, 197, 66, 0.55), inset 0 0 30px rgba(245, 197, 66, 0.2); }
+  100% { box-shadow: 0 18px 46px rgba(0, 0, 0, 0.5), 0 0 26px rgba(189, 132, 37, 0.08), inset 0 1px 0 rgba(255,255,255,0.08); }
+}
+@keyframes hitGlowLg {
+  0% { box-shadow: 0 18px 46px rgba(0, 0, 0, 0.5), 0 0 26px rgba(189, 132, 37, 0.08), inset 0 1px 0 rgba(255,255,255,0.08); }
+  18% { box-shadow: 0 18px 46px rgba(0, 0, 0, 0.5), 0 0 60px rgba(196, 123, 255, 0.5), 0 0 30px rgba(63, 230, 200, 0.4), inset 0 0 36px rgba(245, 197, 66, 0.22); }
+  100% { box-shadow: 0 18px 46px rgba(0, 0, 0, 0.5), 0 0 26px rgba(189, 132, 37, 0.08), inset 0 1px 0 rgba(255,255,255,0.08); }
+}
+
+/* the banner lands with a little overshoot instead of just fading in */
+.win-banner.pop { animation: bannerPop .5s cubic-bezier(.2, 1.4, .4, 1); }
+@keyframes bannerPop {
+  0% { transform: scale(0.72); }
+  55% { transform: scale(1.06); }
+  100% { transform: scale(1); }
 }
 
 /* shake, scaled by tier */
@@ -540,6 +636,23 @@ body {
   0% { opacity: 0; transform: translateY(7px) scale(.85); }
   20% { opacity: 1; transform: translateY(0) scale(1); }
   100% { opacity: 0; transform: translateY(-16px) scale(1); }
+}
+
+/* A dry spin still earns yield, but numbers over every symbol read as tiny
+   wins. A soft glow shows which symbols are working without claiming a payout. */
+.spark-glow {
+  position: absolute;
+  inset: 3px;
+  border-radius: 10px;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 45%, currentColor 0, transparent 62%);
+  opacity: 0;
+  animation: sparkGlow 1s ease-out forwards;
+}
+@keyframes sparkGlow {
+  0% { opacity: 0; transform: scale(.7); }
+  30% { opacity: .35; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.15); }
 }
 
 .cell[data-sym="10"] .glyph { font-size: 34px; font-weight: 900; color: #fff; }
@@ -1364,7 +1477,15 @@ html { -webkit-text-size-adjust: 100%; }
   .shake-big,
   .shake-mega,
   .shake-legendary,
+  .cabinet.hit-glow-big,
+  .cabinet.hit-glow-mega,
+  .cabinet.hit-glow-legendary,
   .win-banner.tier-legendary,
+  .win-banner.pop,
+  .fx-flash.on,
+  .fx-rays.on,
+  .coin.rain,
+  .spark-glow,
   .feature-strip,
   .mission-event,
   .cell.hit,
@@ -1377,6 +1498,7 @@ html { -webkit-text-size-adjust: 100%; }
     transition: none !important;
   }
   .coin { display: none; }
+  .fx-flash, .fx-rays { display: none; }
   .win-banner { transition: none; }
   .mission-bar i { transition: none; }
   .tip-card, .tutorial-focus { animation: none !important; }

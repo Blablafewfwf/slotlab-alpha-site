@@ -85,6 +85,7 @@ const EN = Object.freeze({
   'ui.betDown': 'Lower bet',
   'ui.betUp': 'Raise bet',
   'ui.sound': 'Sound',
+  'ui.soundOff': 'Sound off',
   'ui.language': 'Language',
   'ui.help': 'How to play',
   'ui.tab.play': 'Play',
@@ -301,6 +302,7 @@ const EN = Object.freeze({
 
   'win.unit.tokens': 'tokens',
   'win.unit.runPoints': 'run points',
+  'win.missionScore': 'Mission Score',
   'win.none': 'no win',
   'win.tier.big': 'BIG WIN',
   'win.tier.mega': 'MEGA WIN',
@@ -383,6 +385,7 @@ const EL = Object.freeze({
   'ui.betDown': 'Μείωση ποντάσματος',
   'ui.betUp': 'Αύξηση ποντάσματος',
   'ui.sound': 'Ήχος',
+  'ui.soundOff': 'Ήχος ανενεργός',
   'ui.language': 'Γλώσσα',
   'ui.help': 'Πώς παίζεται',
   'ui.tab.play': 'Παιχνίδι',
@@ -491,6 +494,7 @@ const EL = Object.freeze({
   'run.machineDetails': 'Στοιχεία μηχανής — RTP, πιθανότητες και seed',
   'win.partLines': 'γραμμές {n}',
   'win.partYield': 'απόδοση {n}',
+  'win.missionScore': 'Σκορ Αποστολής',
   'win.yieldOnly': 'Απόδοση +{n} πόντοι',
   'run.scoreNote':
     'Το σκορ Αποστολής μετρά κέρδη γραμμών και μπόνους συμβόλων. Ένα Γεγονός Θησαυροφυλακίου μπορεί να πολλαπλασιάσει μόνο αυτό το σκορ· οι πληρωμές μαρκών και το RTP δεν αλλάζουν.',
