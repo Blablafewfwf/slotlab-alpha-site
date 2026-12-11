@@ -1,0 +1,7 @@
+SLOT LAB — FRIENDS-AND-FAMILY ALPHA
+
+This is a no-build static website. Upload this folder to the root of a static host. Open the hosted root URL; it redirects to /apps/consumer/.
+
+The app has no server-side accounts. Each tester's language, balance, and progress stay in that tester's browser.
+
+The hosted app is accessible to anyone who can reach its URL unless you add access control. Do not include passwords, API keys, or private information in the site.

@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07080d">
+<title>Slot Lab — the slot machine that shows you the odds</title>
+<link rel="stylesheet" href="/apps/consumer/style.css">
+</head>
+<body>
+<div id="app">
+
+  <header class="topbar">
+    <div class="brand"><span class="mark">◈</span> Slot<b>Lab</b></div>
+    <div class="topbar-right">
+      <span class="badge" id="rtpBadge">96.00% RTP</span>
+      <div class="lang-switch" role="group" data-i18n-aria="ui.language" aria-label="Language">
+        <button type="button" data-lang="en" class="active">EN</button>
+        <button type="button" data-lang="el">ΕΛ</button>
+      </div>
+      <button class="icon-btn" id="helpBtn" data-i18n-title="ui.help" data-i18n-aria="ui.help" title="How to play" aria-label="How to play">?</button>
+      <button class="icon-btn" id="soundBtn" data-i18n-title="ui.sound" data-i18n-aria="ui.sound" title="Sound" aria-label="Sound">♪</button>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button data-tab="play" class="active" data-i18n="ui.tab.play">Play</button>
+    <button data-tab="run" data-i18n="ui.tab.run">Run</button>
+    <button data-tab="goals"><span data-i18n="ui.tab.goals">Goals</span><span class="tab-dot hidden" id="goalsDot" aria-hidden="true"></span></button>
+    <button data-tab="info" data-i18n="ui.tab.info">How it works</button>
+  </nav>
+
+  <section class="meters">
+    <div class="meter">
+      <span class="meter-label" id="balanceLabel" data-i18n="ui.tokens">Tokens</span>
+      <span class="meter-value" id="balance">1,000</span>
+    </div>
+    <div class="meter right">
+      <span class="meter-label" data-i18n="ui.bet">Bet</span>
+      <div class="bet-control">
+        <button id="betDown" data-i18n-aria="ui.betDown" aria-label="Lower bet">−</button>
+        <span id="bet">20</span>
+        <button id="betUp" data-i18n-aria="ui.betUp" aria-label="Raise bet">+</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="run-hud hidden" id="runHud">
+    <div class="hud-top">
+      <span id="hudStage">Act 1 · Warm-Up</span>
+      <span class="hud-target"><span data-i18n="ui.target">target</span> <b id="hudTarget">20x</b></span>
+    </div>
+    <div class="hud-bar"><div id="hudFill"></div></div>
+    <div class="hud-bottom">
+      <span id="hudScore">0.0x</span>
+      <span id="hudSpins">15 spins</span>
+    </div>
+    <div class="hud-tags" id="hudTags"></div>
+  </section>
+
+  <main class="cabinet" id="cabinet">
+    <div class="coin-layer" id="coinLayer" aria-hidden="true"></div>
+    <div class="win-banner" id="winBanner"></div>
+    <div class="mission-event hidden" id="missionEvent" role="status" aria-live="polite">
+      <span class="mission-event-glyph" aria-hidden="true">✦</span>
+      <span class="mission-event-copy"><b id="missionEventTitle"></b><small id="missionEventNote"></small></span>
+      <strong id="missionEventMultiplier"></strong>
+    </div>
+    <div class="reels" id="reels"></div>
+    <div class="feature-hint" id="featureHint">Land 3 SCATTER symbols anywhere to unlock 12 free spins.</div>
+    <div class="feature-strip hidden" id="featureStrip">
+      <span id="featureLabel">FREE SPIN 1 / 12</span>
+      <span id="featureCount">×4</span>
+      <span id="featureTotal"></span>
+      <button class="skip" id="featureSkip">SKIP</button>
+    </div>
+    <div class="voice" id="voice" aria-live="polite">
+      <span class="unit-face" aria-hidden="true"><img src="/apps/consumer/assets/unit7-face.webp" alt="" decoding="async" draggable="false"></span>
+      <span class="voice-body"><span class="voice-name">UNIT 7</span><span class="voice-text" id="voiceText"></span></span>
+    </div>
+  </main>
+
+  <section class="controls">
+    <button class="spin" id="spinBtn">
+      <span id="spinLabel">SPIN</span>
+      <small id="spinSub">free play</small>
+    </button>
+    <div class="auto-wrap">
+      <button class="ghost" id="autoBtn" aria-haspopup="menu" aria-expanded="false">AUTO</button>
+      <div class="auto-menu hidden" id="autoMenu" role="menu" aria-label="Auto-spin count">
+        <button data-auto="10" role="menuitem" data-i18n="ui.auto.10">10 spins</button>
+        <button data-auto="25" role="menuitem" data-i18n="ui.auto.25">25 spins</button>
+        <button data-auto="50" role="menuitem" data-i18n="ui.auto.50">50 spins</button>
+        <button data-auto="100" role="menuitem" data-i18n="ui.auto.100">100 spins</button>
+        <div class="auto-custom">
+          <label for="autoCustom" data-i18n="ui.auto.custom">Custom</label>
+          <input id="autoCustom" type="number" min="1" max="999" inputmode="numeric" placeholder="1–999" aria-label="Custom auto-spin count">
+          <button id="autoCustomGo" type="button" data-i18n="ui.auto.go">Go</button>
+        </div>
+        <button data-auto="0" role="menuitem" data-i18n="ui.auto.until">Until I stop</button>
+        <div class="auto-hint hidden" id="autoMissionHint" data-i18n="ui.auto.missionHint">In Mission, Auto stops at each upgrade choice. Choose a card, then start Auto again if you want.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel"></section>
+
+  <footer class="foot">
+    <span data-i18n="ui.footer">Token game — no real money, no purchases, no ads.</span>
+    <span class="dim" data-i18n="ui.footer.maths">Maths verified by simulation.</span>
+  </footer>
+
+</div>
+
+<div class="tip-layer hidden" id="tipLayer">
+  <div class="tip-card" id="tipCard" role="dialog" aria-labelledby="tipTitle" aria-describedby="tipBody"></div>
+</div>
+
+<div class="overlay hidden" id="overlay">
+  <div class="modal" id="modal"></div>
+</div>
+
+<script type="module" src="/apps/consumer/app.mjs"></script>
+</body>
+</html>
