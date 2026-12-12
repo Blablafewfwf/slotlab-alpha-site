@@ -57,6 +57,7 @@ const autoMenu = document.getElementById('autoMenu');
 const autoWrap = document.querySelector('.auto-wrap');
 const autoCustom = document.getElementById('autoCustom');
 const autoCustomGo = document.getElementById('autoCustomGo');
+const betSelect = document.getElementById('betSelect');
 const overlay = document.getElementById('overlay');
 const modal = document.getElementById('modal');
 const tipLayer = document.getElementById('tipLayer');
@@ -84,9 +85,22 @@ function loadRunSave() {
   return save;
 }
 
+/**
+ * The bet control is now a dropdown over the certified preset ladder, so an
+ * old saved bet from the +/- days (any multiple of 10) snaps to the nearest
+ * preset instead of silently becoming an unlisted value.
+ */
+function nearestBet(value) {
+  const wanted = Number.isFinite(value) ? value : DEFAULT_BET;
+  return BET_PRESETS.reduce(
+    (best, v) => (Math.abs(v - wanted) < Math.abs(best - wanted) ? v : best),
+    BET_PRESETS[0] ?? DEFAULT_BET,
+  );
+}
+
 const state = {
   balance: Number(localStorage.getItem('slotlab.balance') ?? 1000),
-  bet: Number(localStorage.getItem('slotlab.bet') ?? DEFAULT_BET),
+  bet: nearestBet(Number(localStorage.getItem('slotlab.bet') ?? DEFAULT_BET)),
   spins: 0,
   wagered: 0,
   won: 0,
@@ -1268,7 +1282,9 @@ function startAuto(count = 10) {
       }
       return;
     }
-    state.autoTimer = setTimeout(tick, state.mode === 'run' ? 1000 : 450);
+    // A Mission result carries a whole line of arithmetic; give it time to be
+    // read before the next spin replaces it with the next Vault Event.
+    state.autoTimer = setTimeout(tick, state.mode === 'run' ? 1500 : 450);
   };
   state.autoTimer = setTimeout(tick, 60);
   updateControls();
@@ -2287,6 +2303,11 @@ function updateControls() {
   );
   const hint = document.getElementById('autoMissionHint');
   if (hint) hint.classList.toggle('hidden', !inRun);
+  const actBtn = document.getElementById('autoActBtn');
+  if (actBtn && inRun) {
+    const spins = Math.max(1, state.run.spinsLeft);
+    actBtn.textContent = t(spins === 1 ? 'ui.auto.actOne' : 'ui.auto.act', { spins });
+  }
 }
 
 function stopAuto() {
@@ -2313,7 +2334,11 @@ autoMenu.addEventListener('click', (e) => {
   const item = e.target.closest('button[data-auto]');
   if (!item) return;
   closeAutoMenu();
-  startAuto(Number(item.dataset.auto));
+  // "This act" is the remaining spins, never 0 (0 means unlimited).
+  const count = item.dataset.auto === 'act'
+    ? Math.max(1, state.run.spinsLeft)
+    : Number(item.dataset.auto);
+  startAuto(count);
 });
 
 autoCustomGo.addEventListener('click', () => {
@@ -2344,8 +2369,18 @@ function closeAutoMenu() {
   autoMenu.classList.add('hidden');
   autoBtn.setAttribute('aria-expanded', 'false');
 }
-document.getElementById('betUp').addEventListener('click', () => { state.bet = Math.min(200, state.bet + 10); localStorage.setItem('slotlab.bet', String(state.bet)); });
-document.getElementById('betDown').addEventListener('click', () => { state.bet = Math.max(10, state.bet - 10); localStorage.setItem('slotlab.bet', String(state.bet)); });
+
+betSelect.innerHTML = BET_PRESETS
+  .map((value) => `<option value="${value}">${value}</option>`)
+  .join('');
+betSelect.value = String(state.bet);
+// Persist the snapped value so an old non-preset bet cannot linger in storage.
+localStorage.setItem('slotlab.bet', String(state.bet));
+betSelect.addEventListener('change', () => {
+  state.bet = Number(betSelect.value);
+  localStorage.setItem('slotlab.bet', String(state.bet));
+  updateControls();
+});
 const soundBtn = document.getElementById('soundBtn');
 
 function syncSoundButton() {
@@ -2386,7 +2421,6 @@ for (const tab of document.querySelectorAll('.tabs button')) {
 setInterval(() => {
   updateControls();
   document.getElementById('balance').textContent = fmt(Math.floor(state.balance));
-  document.getElementById('bet').textContent = String(state.bet);
   const badge = state.mode === 'run' && state.run.active
     ? `${(runStats(state.run.build).rtp * 100).toFixed(2)}% RTP`
     : `${(THEORY.rtp * 100).toFixed(2)}% RTP`;

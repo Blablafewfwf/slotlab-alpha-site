@@ -37,10 +37,8 @@
     </div>
     <div class="meter right">
       <span class="meter-label" data-i18n="ui.bet">Bet</span>
-      <div class="bet-control">
-        <button id="betDown" data-i18n-aria="ui.betDown" aria-label="Lower bet">−</button>
-        <span id="bet">20</span>
-        <button id="betUp" data-i18n-aria="ui.betUp" aria-label="Raise bet">+</button>
+      <div class="bet-select-wrap">
+        <select id="betSelect" class="bet-select" data-i18n-aria="ui.bet" aria-label="Bet"></select>
       </div>
     </div>
   </section>
@@ -86,14 +84,17 @@
     <div class="auto-wrap">
       <button class="ghost" id="autoBtn" aria-haspopup="menu" aria-expanded="false">AUTO</button>
       <div class="auto-menu hidden" id="autoMenu" role="menu" aria-label="Auto-spin count">
-        <button data-auto="10" role="menuitem" data-i18n="ui.auto.10">10 spins</button>
-        <button data-auto="25" role="menuitem" data-i18n="ui.auto.25">25 spins</button>
-        <button data-auto="50" role="menuitem" data-i18n="ui.auto.50">50 spins</button>
-        <button data-auto="100" role="menuitem" data-i18n="ui.auto.100">100 spins</button>
-        <div class="auto-custom">
-          <label for="autoCustom" data-i18n="ui.auto.custom">Custom</label>
-          <input id="autoCustom" type="number" min="1" max="999" inputmode="numeric" placeholder="1–999" aria-label="Custom auto-spin count">
-          <button id="autoCustomGo" type="button" data-i18n="ui.auto.go">Go</button>
+        <button data-auto="act" class="auto-mission-only" role="menuitem" id="autoActBtn">This act · 15 spins</button>
+        <div class="auto-base-only">
+          <button data-auto="10" role="menuitem" data-i18n="ui.auto.10">10 spins</button>
+          <button data-auto="25" role="menuitem" data-i18n="ui.auto.25">25 spins</button>
+          <button data-auto="50" role="menuitem" data-i18n="ui.auto.50">50 spins</button>
+          <button data-auto="100" role="menuitem" data-i18n="ui.auto.100">100 spins</button>
+          <div class="auto-custom">
+            <label for="autoCustom" data-i18n="ui.auto.custom">Custom</label>
+            <input id="autoCustom" type="number" min="1" max="999" inputmode="numeric" placeholder="1–999" aria-label="Custom auto-spin count">
+            <button id="autoCustomGo" type="button" data-i18n="ui.auto.go">Go</button>
+          </div>
         </div>
         <button data-auto="0" role="menuitem" data-i18n="ui.auto.until">Until I stop</button>
         <div class="auto-hint hidden" id="autoMissionHint" data-i18n="ui.auto.missionHint">In Mission, Auto stops at each upgrade choice. Choose a card, then start Auto again if you want.</div>

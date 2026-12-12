@@ -124,13 +124,32 @@ body {
 .meter-value.gold { color: var(--gold); }
 .meter-value.win { color: var(--cyan); }
 
-.bet-control { display: flex; align-items: center; gap: 10px; margin-top: 2px; }
-.bet-control button {
-  width: 26px; height: 26px; border-radius: 8px;
-  background: var(--panel2); color: var(--text); border: 1px solid var(--line);
-  font-size: 16px; cursor: pointer;
+.bet-select-wrap { position: relative; margin-top: 2px; }
+.bet-select-wrap::after {
+  content: '▾';
+  position: absolute;
+  right: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: var(--muted);
+  font-size: 10px;
 }
-.bet-control span { min-width: 26px; text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; }
+.bet-select {
+  appearance: none;
+  -webkit-appearance: none;
+  min-width: 84px;
+  padding: 8px 26px 8px 10px;
+  border-radius: 9px;
+  background: var(--panel2);
+  color: var(--text);
+  border: 1px solid var(--line);
+  font-size: 15px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.bet-select:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
 
 /* --- cabinet --- */
 .cabinet {
@@ -803,6 +822,11 @@ body {
   cursor: pointer;
 }
 .auto-menu button:hover { background: var(--panel2); }
+/* In a Mission the only meaningful counts are the act's remaining spins and
+   "until I stop" — the free-play counts do not map to a 15-spin act. */
+.auto-menu .auto-mission-only { display: none; }
+.auto-menu.mission-mode .auto-mission-only { display: flex; align-items: center; }
+.auto-menu.mission-mode .auto-base-only { display: none; }
 .auto-menu.mission-mode { width: min(240px, calc(100vw - 28px)); }
 .auto-hint { margin: 4px 5px 2px; padding: 8px 4px 2px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; line-height: 1.4; }
 .auto-custom {
@@ -1431,9 +1455,8 @@ html { -webkit-text-size-adjust: 100%; }
 /* Thumb-sized targets: the controls you press while the reels are moving. */
 .icon-btn { width: 40px; height: 40px; border-radius: 11px; }
 .lang-switch button { min-height: 40px; padding: 8px 9px; }
-.bet-control { gap: 6px; margin-top: 0; }
-.bet-control button { width: 38px; height: 38px; border-radius: 10px; font-size: 19px; }
-.bet-control span { min-width: 34px; font-size: 17px; }
+.bet-select-wrap { margin-top: 0; }
+.bet-select { min-height: 40px; min-width: 88px; font-size: 16px; }
 .tabs button { min-height: 44px; }
 .feature-strip .skip { min-height: 38px; padding: 7px 12px; font-size: 11px; }
 .auto-menu button { min-height: 44px; display: flex; align-items: center; }
