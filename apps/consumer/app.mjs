@@ -36,10 +36,7 @@ import {
 
 const reelContainer = document.getElementById('reels');
 const winBanner = document.getElementById('winBanner');
-const missionEventEl = document.getElementById('missionEvent');
-const missionEventTitle = document.getElementById('missionEventTitle');
-const missionEventMultiplier = document.getElementById('missionEventMultiplier');
-const missionEventNote = document.getElementById('missionEventNote');
+const appEl = document.getElementById('app');
 const cabinet = document.getElementById('cabinet');
 const coinLayer = document.getElementById('coinLayer');
 const fxFlash = document.getElementById('fxFlash');
@@ -177,25 +174,30 @@ function voiceLine(context, vars) {
   return `<div class="voice-line"><span class="unit-face" aria-hidden="true"><img src="assets/unit7-face.webp" alt="" decoding="async" draggable="false"></span><span class="voice-quote"><small>UNIT 7</small>${fillLine(voice(context), vars)}</span></div>`;
 }
 
-/** Announce a deterministic Mission-only score modifier before its spin. */
+/**
+ * A Vault Event is announced in the same strip the result will use. One band,
+ * one idea at a time: before the spin it says what is coming, after it says what
+ * happened. Two stacked bars used to push the reels out of the cabinet.
+ */
 function presentMissionEvent(event, { sound = true } = {}) {
-  if (!missionEventEl || !event) return;
+  if (!event) return;
   state.missionEvent = event;
-  missionEventEl.className = `mission-event multiplier-${event.multiplier}`;
-  missionEventTitle.textContent = t(`mission.event.${event.id}`);
-  missionEventMultiplier.textContent = t('mission.event.multiplier', { n: event.multiplier });
-  // The "score only, not tokens" line is important once, then it is just
-  // legal text sitting on top of the reels. Say it once per run.
-  const showNote = !state.run.eventNoteShown;
-  missionEventNote.textContent = showNote ? t('mission.event.note') : '';
-  missionEventNote.hidden = !showNote;
-  if (showNote && state.run.active) state.run.eventNoteShown = true;
+  winBanner.className = `win-banner show event-only multiplier-${event.multiplier}`;
+  winBanner.innerHTML = `<span class="win-event-glyph" aria-hidden="true">✦</span>`
+    + `<span class="win-event-name">${t(`mission.event.${event.id}`)}</span>`
+    + `<strong class="win-event-mult">${t('mission.event.multiplier', { n: event.multiplier })}</strong>`;
+  // The "score only, not tokens" promise matters once; after that it is legal
+  // text sitting on the reels. Say it once per run, as a toast.
+  if (state.run && !state.run.eventNoteShown) {
+    state.run.eventNoteShown = true;
+    if (state.run.active) toast(t('mission.event.note'));
+  }
   if (sound && event.multiplier > 1) missionEventSound(event.multiplier);
 }
 
 function hideMissionEvent() {
   state.missionEvent = null;
-  if (missionEventEl) missionEventEl.className = 'mission-event hidden';
+  if (winBanner.classList.contains('event-only')) resetBanner();
 }
 
 // ---------------------------------------------------------------- win presentation
@@ -351,18 +353,21 @@ function shake(tier) {
  */
 function showWin({ amount, tier, unit, silent = false, quiet = false, sub = '', zero = false }) {
   const label = tierLabel(tier);
-  const unitText = unit === 'run points' ? t('win.unit.runPoints') : t('win.unit.tokens');
+  const isRun = unit === 'run points';
+  const unitHtml = isRun
+    ? '<span class="win-unit">x</span>'
+    : `<span class="dim">${t('win.unit.tokens')}</span>`;
   winBanner.className = `win-banner show tier-${tier}${sub ? ' has-sub' : ''}${tier !== 'nice' ? ' pop' : ''}`;
 
   const main = zero
     ? `<span class="win-total win-none">${t('win.none')}</span>`
     : `<span class="win-main">${label ? `<span class="win-tier">${label}</span>` : ''}`
-      + `<span class="win-total">+<span id="winCount">0</span> <span class="dim">${unitText}</span></span></span>`;
+      + `<span class="win-total">+<span id="winCount">0</span> ${unitHtml}</span></span>`;
   winBanner.innerHTML = main + (sub ? `<span class="win-sub">${sub}</span>` : '');
 
   if (!zero) {
     const el = document.getElementById('winCount');
-    const decimals = unit === 'run points' ? 2 : 0;
+    const decimals = isRun ? 2 : 0;
     if (reduceMotion) el.textContent = amount.toFixed(decimals);
     else countUp(el, amount, decimals);
   }
@@ -398,34 +403,38 @@ function sparkReels(cells, states) {
   });
 }
 
-/** "lines 3.0 + yield 4.2 = 7.2" — the maths the player can act on. */
-function breakdownLine({ linePoints, sparkPoints, total, points, multiplier }) {
-  const parts = [];
-  if (linePoints > 0.0001) parts.push(t('win.partLines', { n: linePoints.toFixed(1) }));
-  parts.push(t('win.partYield', { n: sparkPoints.toFixed(1) }));
-  const sum = parts.join(' + ');
-  const scaled = multiplier > 1 ? `(${sum}) ×${multiplier}` : sum;
-  return `${scaled} = ${(points ?? total).toFixed(2)}`;
-}
-
 /**
- * A Mission spin always sparks something, so a big gold banner every time would
- * make winning mean nothing. Real line wins keep the full celebration; the
- * steady yield gets a quieter strip that still shows the arithmetic.
+ * What this spin paid, in the one unit the Mission uses: multiples of the bet
+ * ("x"), the same unit as the target in the status band. A line win keeps the
+ * tier celebration; the steady yield gets a quiet, grey strip that says so.
  */
 function showScore(parts) {
   const tier = tierForPoints(parts.points);
-  const line = breakdownLine(parts);
+  const mult = parts.multiplier ?? 1;
 
   if (parts.hasLineWin) {
-    showWin({ amount: parts.points, tier, unit: 'run points', sub: line });
+    // Show the parts at the same precision as the total, and derive the second
+    // part from the shown total, so the numbers always add up on screen.
+    const totalShown = parts.total.toFixed(2);
+    let sub = '';
+    if (mult > 1) {
+      sub = t('win.eventTimes', { base: totalShown, mult });
+    } else {
+      // Derive the second part from the shown total so the two add up exactly.
+      const linesShown = +parts.linePoints.toFixed(2);
+      const yieldShown = +(Number(totalShown) - linesShown).toFixed(2);
+      sub = yieldShown > 0.005
+        ? `${t('win.partLines', { n: linesShown.toFixed(2) })} + ${t('win.partYield', { n: yieldShown.toFixed(2) })}`
+        : t('win.partLines', { n: linesShown.toFixed(2) });
+    }
+    showWin({ amount: parts.points, tier, unit: 'run points', sub });
     return tier;
   }
 
   winBanner.className = 'win-banner show yield-only';
-  const event = parts.multiplier > 1 ? `<span class="win-event">×${parts.multiplier}</span>` : '';
-  winBanner.innerHTML = `<span class="win-noscore">${t('win.none')}</span>`
-    + `<span class="win-score">${t('win.missionScore')} +${parts.points.toFixed(2)}</span>${event}`;
+  const event = mult > 1 ? `<span class="win-event">×${mult}</span>` : '';
+  winBanner.innerHTML = `<span class="win-noscore">${t('win.noLine')}</span>`
+    + `<span class="win-score">+${parts.points.toFixed(2)}x</span>${event}`;
   return 'nice';
 }
 
@@ -632,8 +641,16 @@ async function waitFeaturePause(ms) {
  * actually see what won what before the meter moves on. The SKIP button takes
  * the shortcut on your own time.
  */
-async function animateFeature(feature) {
+async function animateFeature(feature, bet = state.bet) {
   const total = feature.spins.length;
+  // In a Mission the certified win is counted in Mission Score, so the same
+  // numbers must not be labelled or shown as tokens. `bet` is the stake the
+  // round was actually played at — in a Mission that is not the player's own
+  // bet setting.
+  const inRun = state.mode === 'run';
+  const unit = inRun ? 'run points' : 'tokens';
+  const asAmount = (tokens) => (inRun ? +(tokens / bet).toFixed(2) : tokens);
+  const asText = (tokens) => (inRun ? `+${(tokens / bet).toFixed(2)}x` : `+${fmt(tokens)}`);
   state.featureSkip = false;
   cabinet.classList.add('feature-active');
   featureStrip.classList.remove('hidden');
@@ -655,19 +672,19 @@ async function animateFeature(feature) {
     const isLast = i === total - 1;
     featureLabel.textContent = t('feature.label', { n: i + 1, total });
     featureCount.textContent = `×${feature.multiplier}`;
-    featureTotal.textContent = running > 0 ? `+${fmt(running)}` : '';
+    featureTotal.textContent = running > 0 ? asText(running) : '';
 
     resetBanner();
     if (i === 0) say('feature'); else if (Math.random() < 0.3) say('featureSpin', { n: i + 1 });
 
     await animate({ base: spin }, 650, { show: false, reveal: true });
     running += spin.win;
-    featureTotal.textContent = running > 0 ? `+${fmt(running)}` : '';
+    featureTotal.textContent = running > 0 ? asText(running) : '';
 
     if (spin.win > 0) {
-      const spinTier = tierFor(spin.win / state.bet);
+      const spinTier = tierFor(spin.win / bet);
       showWin({
-        amount: spin.win, tier: spinTier, unit: 'tokens',
+        amount: asAmount(spin.win), tier: spinTier, unit,
         quiet: true, sub: t('feature.sub', { n: i + 1, total }),
       });
       const hold = spinTier === 'legendary' ? 2400
@@ -677,7 +694,7 @@ async function animateFeature(feature) {
       await waitFeaturePause(reduceMotion ? 220 : hold);
     } else {
       showWin({
-        zero: true, tier: 'nice', unit: 'tokens', quiet: true,
+        zero: true, tier: 'nice', unit, quiet: true,
         sub: t('feature.sub', { n: i + 1, total }),
       });
       await waitFeaturePause(reduceMotion ? 180 : 800);
@@ -689,14 +706,14 @@ async function animateFeature(feature) {
   running = feature.totalWin;
   resetBanner();
   showWin({
-    amount: running, tier: tierFor(running / state.bet), unit: 'tokens', quiet: true,
+    amount: asAmount(running), tier: tierFor(running / bet), unit, quiet: true,
     sub: t('feature.summary', { total, mult: feature.multiplier })
       + (feature.retriggers
         ? ` · ${t(feature.retriggers === 1 ? 'feature.retriggerOne' : 'feature.retriggerMany', { n: feature.retriggers })}`
         : ''),
   });
   featureLabel.textContent = t('feature.done');
-  featureCount.textContent = `+${fmt(running)}`;
+  featureCount.textContent = asText(running);
   featureTotal.textContent = '';
   await sleep(reduceMotion ? 250 : 1750);
   featureStrip.classList.add('hidden');
@@ -1032,7 +1049,7 @@ async function playRound() {
     // animation actually built — not the module-level ones from first paint.
     const parts = scoreBreakdown(round, build);
     sparkReels(parts.cells, states);
-    if (round.feature) await animateFeature(round.feature);
+    if (round.feature) await animateFeature(round.feature, round.bet);
 
     // A round that was in flight when the run was replaced (new run, abandon)
     // must not be credited to the new run.
@@ -1116,7 +1133,7 @@ async function playRound() {
   const round = game.play(rngForSpin(state.fair.serverSeed, state.fair.clientSeed, String(state.nonce)), modsForRound(), state.bet);
   if (round.feature) say('feature');
   await animate(round);
-  if (round.feature) await animateFeature(round.feature);
+  if (round.feature) await animateFeature(round.feature, round.bet);
 
   const totalWin = round.totalWin;
 
@@ -1415,32 +1432,29 @@ function renderRunIdle() {
     </details>`;
 }
 
+/**
+ * The Mission panel is the machine's workshop, not a second scoreboard. The
+ * status band above the cabinet already carries the act, target, score and
+ * spins, so nothing here repeats it: only what you own, and the details you
+ * deliberately open.
+ */
 function renderRunActive() {
-  const stage = currentStage();
   const build = state.run.build;
   const stats = runStats(build);
   const yieldPer = yieldPerSpin(build);
-  const pct = Math.min(1, state.run.score / stage.target);
   const delta = stats.delta * 100;
 
   panel.innerHTML = `
-    <h3>${t('run.act', { n: state.run.stageIndex + 1, stage: stageLabel() })}</h3>
-    ${stageTrack()}
-    <div class="run-line">
-      <div class="run-big">${state.run.score.toFixed(1)}<i>x</i></div>
-      <div class="run-sub">${t(state.run.spinsLeft === 1 ? 'run.ofTargetOne' : 'run.ofTarget', {
-        target: stage.target, spins: state.run.spinsLeft,
-      })}</div>
+    <div class="machine-head">
+      <h4>${t('run.yourMachine')}</h4>
+      <span class="machine-yield">${t('run.yieldShort', { n: yieldPer.toFixed(2) })}</span>
     </div>
-    <div class="bar"><div style="width:${(pct * 100).toFixed(1)}%"></div></div>
-
-    <h4>${t('run.yourMachine')}</h4>
     <div class="chips">${tagChips(build)}</div>
-    <div class="pills">${cardList(build)}</div>
-
-    <div class="odds">
-      <div class="odds-row"><span>${t('run.yield')}</span><b>${yieldPer.toFixed(2)} ${t('run.pts')}</b></div>
-    </div>
+    ${build.cards.length ? `<div class="pills">${cardList(build)}</div>` : ''}
+    <details class="mission-details">
+      <summary>${t('run.routeSummary')}</summary>
+      ${stageTrack()}
+    </details>
     <details class="mission-details">
       <summary>${t('run.machineDetails')}</summary>
       <div class="odds">
@@ -1451,8 +1465,10 @@ function renderRunActive() {
       <div class="rtp-plain">${t('run.rtpPlain')}</div>
       <div class="dim">${t('run.seed')} <code>${state.run.seed}</code></div>
     </details>
-    <div class="dim">${t('run.scoreNote')}</div>
-    <div class="mode-note">${t('run.modeActive')}</div>
+    <details class="mission-details">
+      <summary>${t('run.scoreSummary')}</summary>
+      <p>${t('run.scoreNote')}</p>
+    </details>
     <div class="run-actions">
       <button class="btn-ghost2" id="abandonRunBtn">${t('run.abandon')}</button>
     </div>`;
@@ -1538,6 +1554,11 @@ function renderGoals() {
       </div>`;
   }).join('');
 
+  const missionsDone = p.missions.filter((slot) => {
+    const def = missionById(slot.id);
+    return def && slot.progress >= def.target;
+  }).length;
+
   const recent = p.completions.slice(-3).reverse()
     .map((id) => {
       const def = missionById(id);
@@ -1562,31 +1583,33 @@ function renderGoals() {
         ${loggedToday
           ? `<div>${t('goals.logged', { n: fmt(visitReward(d.streak)) })}</div>`
           : `<div>${t('goals.notLogged')}</div>`}
-        <div class="dim">${t(d.days === 1 ? 'goals.bestOne' : 'goals.bestMany', { best: d.best, days: d.days })}
-        ${t('goals.missed')}</div>
+        <div class="dim">${t(d.days === 1 ? 'goals.bestOne' : 'goals.bestMany', { best: d.best, days: d.days })}</div>
         ${loggedToday ? '' : `<button class="btn-ghost2" id="visitBtn">${t('goals.logVisit')}</button>`}
       </div>
     </div>
-
-    <h4>${t('goals.missions')}</h4>
-    <div class="dim">${t('goals.missionsNote')}</div>
-    <div class="missions">${missions}</div>
-    ${recent.length ? `<div class="dim">${t('goals.completed')} ${recent.join(' · ')}</div>` : ''}
-
-    <h4>${t('goals.achievements', { n: unlockedCount(p), total: ACHIEVEMENTS.length })}</h4>
-    <div class="ach-grid">${badges}</div>
-
-    <h4>${t('goals.lifetime')}</h4>
-    <div class="stat-grid">
-      ${statCell(t('goals.stat.spins'), fmt(stats.spins))}
-      ${statCell(t('goals.stat.wins'), fmt(stats.wins))}
-      ${statCell(t('goals.stat.streak'), fmt(stats.bestStreak))}
-      ${statCell(t('goals.stat.features'), fmt(stats.features))}
-      ${statCell(t('goals.stat.tokens'), fmt(stats.tokensWon))}
-      ${statCell(t('goals.stat.acts'), fmt(stats.actsCleared))}
-      ${statCell(t('goals.stat.runs'), `${fmt(stats.runsWon)} / ${fmt(stats.runsFinished)}`)}
-      ${statCell(t('goals.stat.missions'), fmt(stats.missionsDone))}
-    </div>
+    <details class="mission-details goals-group" open>
+      <summary>${t('goals.missions')}<em>${missionsDone} / ${p.missions.length}</em></summary>
+      <div class="dim">${t('goals.missionsNote')}</div>
+      <div class="missions">${missions}</div>
+      ${recent.length ? `<div class="dim">${t('goals.completed')} ${recent.join(' · ')}</div>` : ''}
+    </details>
+    <details class="mission-details goals-group">
+      <summary>${t('goals.achievements', { n: unlockedCount(p), total: ACHIEVEMENTS.length })}</summary>
+      <div class="ach-grid">${badges}</div>
+    </details>
+    <details class="mission-details goals-group">
+      <summary>${t('goals.lifetime')}</summary>
+      <div class="stat-grid">
+        ${statCell(t('goals.stat.spins'), fmt(stats.spins))}
+        ${statCell(t('goals.stat.wins'), fmt(stats.wins))}
+        ${statCell(t('goals.stat.streak'), fmt(stats.bestStreak))}
+        ${statCell(t('goals.stat.features'), fmt(stats.features))}
+        ${statCell(t('goals.stat.tokens'), fmt(stats.tokensWon))}
+        ${statCell(t('goals.stat.acts'), fmt(stats.actsCleared))}
+        ${statCell(t('goals.stat.runs'), `${fmt(stats.runsWon)} / ${fmt(stats.runsFinished)}`)}
+        ${statCell(t('goals.stat.missions'), fmt(stats.missionsDone))}
+      </div>
+    </details>
     <div class="dim">${t('goals.footer')}</div>`;
 }
 
@@ -1658,14 +1681,19 @@ function openChapter() {
   const hasSavedCheckpoint = Boolean(state.savedRun);
   const saveLabel = hasSavedCheckpoint ? 'run.replaceSave' : 'run.saveAct';
   const saveDisabled = state.balance < saveCost;
+  const [lede, ...rest] = ch.log;
   modal.innerHTML = `
     <div class="chapter">
       <div class="chapter-tag">${t('chapter.tag', { n: ch.act })}</div>
       <h3>${ch.title}</h3>
       <div class="log-block">
-        ${ch.log.map((line) => `<div class="log-line">${line}</div>`).join('')}
+        <div class="log-line">${lede}</div>
       </div>
-      ${ch.act > 1 && hasFragment(state.log, ch.act - 1) ? fragmentHtml(ch.act - 1) : ''}
+      <details class="mission-details chapter-more">
+        <summary>${t('chapter.moreLog', { n: rest.length })}</summary>
+        ${rest.length ? `<div class="log-block">${rest.map((line) => `<div class="log-line">${line}</div>`).join('')}</div>` : ''}
+        ${ch.act > 1 && hasFragment(state.log, ch.act - 1) ? fragmentHtml(ch.act - 1) : ''}
+      </details>
       <div class="chapter-foot">
         <span class="dim">${t('chapter.target', { target: stage.target, spins: state.run.spinsLeft })}</span>
         <button class="btn-primary" id="chapterBtn">${t('chapter.begin')}</button>
@@ -1697,6 +1725,9 @@ function updateHud() {
   if (!hud) return;
   const on = state.mode === 'run' && state.run.active;
   hud.classList.toggle('hidden', !on);
+  // The token/bet meters and the scatter advert do not apply to a Mission, so
+  // they step aside rather than competing with the two numbers that do.
+  appEl.classList.toggle('in-mission', on);
   if (!on) return;
 
   const stage = currentStage();
@@ -1706,14 +1737,15 @@ function updateHud() {
   });
   document.getElementById('hudTarget').textContent = `${stage.target}x`;
   document.getElementById('hudScore').textContent = `${state.run.score.toFixed(1)}x`;
-  document.getElementById('hudSpins').textContent = t(
+  const spins = document.getElementById('hudSpins');
+  spins.textContent = t(
     state.run.spinsLeft === 1 ? 'run.spinsLeftOne' : 'run.spinsLeft',
     { spins: state.run.spinsLeft },
   );
+  spins.classList.toggle('low', state.run.spinsLeft <= 5);
   const fill = document.getElementById('hudFill');
   fill.style.width = `${(pct * 100).toFixed(1)}%`;
   fill.classList.toggle('done', state.run.score >= stage.target);
-  document.getElementById('hudTags').innerHTML = tagChips(state.run.build);
 }
 
 function clearStage() {
@@ -1774,14 +1806,10 @@ function renderDraft() {
     const text = cardLabel(card);
     const hasRtpChange = Math.abs(dRtp) > 0.005;
     const rtpImpact = hasRtpChange
-      ? `<div class="upgrade-impact">
-          <span class="impact-label">${t('draft.currentRtp')}</span>
-          <strong>${t('draft.rtpChange', {
-            before: (before.rtp * 100).toFixed(2), after: (after.rtp * 100).toFixed(2),
-          })}</strong>
-          <em>${t('draft.rtpDelta', { sign: dRtp >= 0 ? '+' : '−', points: Math.abs(dRtp).toFixed(2) })}</em>
-        </div>`
-      : `<div class="upgrade-impact utility-impact"><span>${t('draft.runOnly')}</span></div>`;
+      ? `<div class="upgrade-impact" title="${t('draft.rtpChipTitle', {
+          before: (before.rtp * 100).toFixed(2), after: (after.rtp * 100).toFixed(2),
+        })}"><em>${t('draft.rtpChip', { points: dRtp.toFixed(2) })}</em></div>`
+      : `<div class="upgrade-impact utility-impact"><span>${t('draft.utilityChip')}</span></div>`;
     const pips = Array.from({ length: card.maxStacks }, (_, i) =>
       `<i class="${i < stacks ? 'filled' : ''}"></i>`).join('');
     return `
@@ -1804,16 +1832,14 @@ function renderDraft() {
   modal.innerHTML = `
     <div class="draft-heading">
       <div>
-        <span class="draft-kicker">${t('draft.scoreLabel')}</span>
         <h3>${t('draft.title', { n: state.run.stageIndex + 1 })}</h3>
+        <div class="draft-sub">${t('draft.choose')}</div>
       </div>
       <div class="draft-score"><b>${state.run.score.toFixed(1)}x</b><span>${t('draft.body', {
-        score: state.run.score.toFixed(1), target: stage.target,
+        target: stage.target,
       })}</span></div>
     </div>
     <div class="draft-quip">${voiceLine('actClear', { n: state.run.stageIndex + 1 })}</div>
-    <div class="draft-instruction">${t('draft.choose')}</div>
-    <div class="draft-rtp-quick">${t('draft.rtpQuick')}</div>
     <details class="draft-log"><summary>${t('draft.logSummary')}</summary>${fragmentChip(state.run.stageIndex + 1)}</details>
     <div class="upgrade-grid">${cards}</div>
     <div class="draft-foot">
@@ -2021,7 +2047,14 @@ function applyLanguage() {
     btn.classList.toggle('active', on);
     btn.setAttribute('aria-pressed', String(on));
   }
-  if (state.missionEvent) presentMissionEvent(state.missionEvent, { sound: false });
+  // The banner may be holding the result of the last spin rather than the
+  // upcoming event. Re-string the event only when that is what is on screen;
+  // a result carries prose in the old language, so it is cleared instead.
+  if (winBanner.classList.contains('event-only') && state.missionEvent) {
+    presentMissionEvent(state.missionEvent, { sound: false });
+  } else if (winBanner.textContent.trim()) {
+    resetBanner();
+  }
   syncSoundButton();
 
   updateControls();
@@ -2236,9 +2269,9 @@ function selectTab(name) {
 function updateControls() {
   const inRun = state.mode === 'run' && state.run.active;
   spinLabel.textContent = 'SPIN';
-  spinSub.textContent = inRun
-    ? t('ui.spinSub.run', { n: state.run.stageIndex + 1, spins: state.run.spinsLeft })
-    : t('ui.spinSub.free', { bet: fmt(state.bet) });
+  // The status band already says the act and the spins left; the button only
+  // needs to answer "is this costing me tokens?".
+  spinSub.textContent = inRun ? t('ui.spinSub.mission') : t('ui.spinSub.free', { bet: fmt(state.bet) });
   // Keep the STOP control available during a running spin; it only prevents
   // the next automatic spin from starting.
   autoBtn.disabled = !overlay.classList.contains('hidden')

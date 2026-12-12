@@ -192,8 +192,9 @@ body {
 
 /* Yield-only strip: honest, quiet, and never dressed up as a win. */
 .win-banner.yield-only {
-  flex-direction: column;
-  gap: 1px;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 2px 8px;
   min-height: 30px;
   padding: 4px 8px;
   font-size: 13px;
@@ -203,7 +204,7 @@ body {
 }
 .win-banner .win-yield { font-weight: 800; letter-spacing: .3px; }
 .win-banner .win-noscore {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 900;
   letter-spacing: 1.4px;
   text-transform: uppercase;
@@ -211,7 +212,7 @@ body {
 }
 .win-banner .win-score { font-weight: 800; letter-spacing: .3px; }
 .win-banner .win-event {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 900;
   padding: 1px 6px;
   border-radius: 99px;
@@ -238,6 +239,7 @@ body {
   white-space: nowrap;
 }
 .win-total { font-variant-numeric: tabular-nums; }
+.win-banner .win-unit { font-size: .72em; font-weight: 900; margin-left: 1px; opacity: .8; }
 .win-banner.tier-big {
   background: linear-gradient(90deg, #c99626, var(--gold) 45%, #ffe08a);
   box-shadow: 0 0 22px rgba(245, 197, 66, 0.35);
@@ -418,7 +420,7 @@ body {
   box-shadow: 0 0 18px rgba(63, 230, 200, 0.12);
 }
 .voice-body { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 6px; }
-.voice-name { flex: 0 0 auto; color: var(--gold); font-size: 8px; font-weight: 950; letter-spacing: 1px; }
+.voice-name { flex: 0 0 auto; color: var(--gold); font-size: 11px; font-weight: 950; letter-spacing: 1px; }
 .voice-text { flex: 1; min-width: 0; min-height: 1em; }
 .unit-face {
   display: inline-flex;
@@ -433,7 +435,7 @@ body {
 .voice.speaking .unit-face img { filter: drop-shadow(0 0 8px rgba(255,215,106,.6)); }
 .voice-line .unit-face { width: 30px; height: 30px; flex-basis: 30px; }
 .voice-quote { min-width: 0; }
-.voice-quote small { display: block; margin-bottom: 2px; color: var(--gold); font-size: 8px; font-weight: 900; letter-spacing: 1px; }
+.voice-quote small { display: block; margin-bottom: 2px; color: var(--gold); font-size: 11px; font-weight: 900; letter-spacing: 1px; }
 
 /* the same voice, quoted inside a modal */
 .voice-line {
@@ -462,7 +464,7 @@ body {
   border: 1px solid rgba(63, 230, 200, 0.4);
   background: rgba(63, 230, 200, 0.1);
   color: var(--cyan);
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 800;
   letter-spacing: 2px;
   text-transform: uppercase;
@@ -513,7 +515,7 @@ body {
 .fragment-tag {
   margin-bottom: 4px;
   color: var(--cyan);
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 800;
   letter-spacing: 1.8px;
   text-transform: uppercase;
@@ -578,33 +580,38 @@ body {
   gap: 6px;
   margin: 7px 2px 0;
   color: #f3d993;
-  font-size: 9px;
+  font-size: 11px;
   line-height: 1.3;
   font-weight: 800;
   letter-spacing: .45px;
   text-align: center;
 }
 .feature-hint::before { content: '✦'; color: var(--gold); font-size: 12px; text-shadow: 0 0 8px rgba(255,215,106,.55); }
-.mission-event {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 8px;
-  padding: 7px 9px;
+
+/* A Vault Event borrows the result strip: one band, one idea at a time. */
+.win-banner.event-only {
+  gap: 7px;
+  padding: 6px 9px;
+  color: var(--text);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--event-color, var(--gold)) 14%, #11131d), rgba(8,10,16,.92));
   border: 1px solid color-mix(in srgb, var(--event-color, var(--gold)) 52%, transparent);
-  border-radius: 11px;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--event-color, var(--gold)) 13%, #11131d), rgba(8,10,16,.9));
   box-shadow: inset 0 1px 0 rgba(255,255,255,.04), 0 0 13px color-mix(in srgb, var(--event-color, var(--gold)) 11%, transparent);
 }
-.mission-event.hidden { display: none; }
-.mission-event.multiplier-1 { --event-color: var(--gold); }
-.mission-event.multiplier-2 { --event-color: var(--cyan); animation: event-reveal .38s ease-out both; }
-.mission-event.multiplier-3 { --event-color: #d6a0ff; animation: event-reveal .58s cubic-bezier(.15,.8,.2,1) both; }
-.mission-event-glyph { display: grid; place-items: center; flex: 0 0 27px; width: 27px; height: 27px; border-radius: 8px; color: var(--event-color); background: color-mix(in srgb, var(--event-color) 15%, #10131d); font-size: 18px; }
-.mission-event-copy { display: grid; gap: 2px; min-width: 0; flex: 1; }
-.mission-event-copy b { color: var(--event-color); font-size: 10px; text-transform: uppercase; letter-spacing: .8px; }
-.mission-event-copy small { color: var(--muted); font-size: 9px; line-height: 1.25; }
-.mission-event > strong { flex: 0 0 auto; color: var(--event-color); font-size: clamp(11px,3vw,14px); font-weight: 950; white-space: nowrap; }
+.win-banner.event-only.multiplier-1 { --event-color: var(--gold); }
+.win-banner.event-only.multiplier-2 { --event-color: var(--cyan); animation: event-reveal .38s ease-out both; }
+.win-banner.event-only.multiplier-3 { --event-color: #d6a0ff; animation: event-reveal .58s cubic-bezier(.15,.8,.2,1) both; }
+.win-event-glyph {
+  display: grid; place-items: center; flex: 0 0 24px; width: 24px; height: 24px;
+  border-radius: 8px; color: var(--event-color);
+  background: color-mix(in srgb, var(--event-color) 15%, #10131d);
+  font-size: 15px;
+}
+.win-event-name {
+  flex: 1; min-width: 0; color: var(--event-color);
+  font-size: 10px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase;
+  text-align: left; line-height: 1.25;
+}
+.win-event-mult { flex: 0 0 auto; color: var(--event-color); font-size: clamp(11px, 3vw, 13px); font-weight: 950; white-space: nowrap; }
 @keyframes event-reveal { from { opacity: .4; transform: scale(.97); filter: brightness(1.7); } to { opacity: 1; transform: scale(1); filter: brightness(1); } }
 
 .cell {
@@ -746,7 +753,7 @@ body {
 }
 .controls .spin small {
   margin-top: 3px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 1.2px;
   text-transform: uppercase;
@@ -797,7 +804,7 @@ body {
 }
 .auto-menu button:hover { background: var(--panel2); }
 .auto-menu.mission-mode { width: min(240px, calc(100vw - 28px)); }
-.auto-hint { margin: 4px 5px 2px; padding: 8px 4px 2px; border-top: 1px solid var(--line); color: var(--muted); font-size: 10px; line-height: 1.4; }
+.auto-hint { margin: 4px 5px 2px; padding: 8px 4px 2px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; line-height: 1.4; }
 .auto-custom {
   display: flex;
   gap: 5px;
@@ -843,7 +850,7 @@ body {
   border-radius: 12px;
   padding: 9px 0;
   font-weight: 700;
-  font-size: clamp(10px, 2.9vw, 11.5px);
+  font-size: clamp(10.5px, 2.9vw, 11.5px);
   letter-spacing: 0.2px;
   cursor: pointer;
 }
@@ -1006,7 +1013,7 @@ body {
 .lab-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
 .lab-stat { background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; }
 .lab-stat .v { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.lab-stat .k { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+.lab-stat .k { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
 .lab-rtp-explain { margin: 8px 0; padding: 9px 10px; border-left: 2px solid var(--cyan); border-radius: 0 9px 9px 0; background: rgba(63,230,200,.055); color: #d3e5e3; font-size: 12px; line-height: 1.45; }
 .rtp-plain { margin-top: 5px; color: var(--muted); font-size: 10.5px; line-height: 1.4; }
 .draft-rtp-quick { margin: 3px 0 5px; color: var(--muted); font-size: 10px; line-height: 1.35; }
@@ -1023,22 +1030,27 @@ canvas.luck { width: 100%; height: 90px; display: block; background: var(--panel
 .tag-low, .tag-border-low { --tag: #8fc7ff; }
 .tag-core, .tag-border-core { --tag: #c1cde3; }
 
+/* --- Mission status: the only scoreboard during a Mission --- */
 .run-hud {
   background: linear-gradient(180deg, var(--panel2), var(--panel));
   border: 1px solid rgba(245, 197, 66, 0.35);
   border-radius: 14px;
-  padding: 9px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  padding: 9px 12px 10px;
+  display: grid;
+  gap: 5px;
 }
-.hud-top, .hud-bottom { display: flex; align-items: baseline; justify-content: space-between; }
-.hud-top { font-size: 12px; font-weight: 700; letter-spacing: 0.4px; }
-.hud-target { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
-.hud-target b { color: var(--gold); font-size: 13px; }
-.hud-bottom { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.hud-bottom #hudScore { font-size: 15px; font-weight: 800; color: var(--text); }
-.hud-bar { height: 7px; background: rgba(0,0,0,0.45); border-radius: 99px; overflow: hidden; }
+.hud-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+#hudStage {
+  font-size: 11px; font-weight: 750; letter-spacing: .5px;
+  text-transform: uppercase; color: var(--muted);
+}
+.hud-target { flex: 0 0 auto; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
+.hud-target b { color: var(--gold); font-size: 12px; }
+.hud-bottom { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+#hudScore { font-size: 27px; font-weight: 900; line-height: 1; color: var(--text); font-variant-numeric: tabular-nums; }
+#hudSpins { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+#hudSpins.low { color: var(--red); font-weight: 800; }
+.hud-bar { height: 6px; background: rgba(0,0,0,0.45); border-radius: 99px; overflow: hidden; }
 .hud-bar > div {
   height: 100%; width: 0%;
   background: linear-gradient(90deg, var(--gold-d), var(--gold), #ffe08a);
@@ -1046,11 +1058,14 @@ canvas.luck { width: 100%; height: 90px; display: block; background: var(--panel
   transition: width .25s ease;
 }
 .hud-bar > div.done { background: linear-gradient(90deg, #1f9d7a, var(--cyan)); }
-.hud-tags { display: flex; flex-wrap: wrap; gap: 4px; }
-.hud-tags .dim { font-size: 11px; }
+
+/* In a Mission the token meter, the bet buttons and the scatter advert do not
+   apply. They step aside for the score and the act target. */
+#app.in-mission .meters,
+#app.in-mission .feature-hint { display: none; }
 
 .mission-heading { display: flex; align-items: baseline; gap: 9px; margin-bottom: 4px; }
-.mission-heading > span { color: var(--cyan); font-size: 9px; font-weight: 900; letter-spacing: 1.8px; }
+.mission-heading > span { color: var(--cyan); font-size: 11px; font-weight: 900; letter-spacing: 1.8px; }
 .mission-heading h3 { margin: 0; }
 .mission-lead { color: var(--text); font-size: 14px; line-height: 1.5; }
 .stage-track { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 12px 0; }
@@ -1064,9 +1079,9 @@ canvas.luck { width: 100%; height: 90px; display: block; background: var(--panel
   color: var(--muted);
 }
 .stage-dot span { display: block; font-weight: 800; font-size: 10px; color: var(--text); }
-.stage-dot small { display: block; min-height: 2.5em; margin: 3px 0 2px; font-size: clamp(8px, 2.3vw, 10px); line-height: 1.2; overflow-wrap: anywhere; }
+.stage-dot small { display: block; min-height: 2.5em; margin: 3px 0 2px; font-size: clamp(9.5px, 2.6vw, 10.5px); line-height: 1.2; overflow-wrap: anywhere; }
 .stage-dot b { display: block; color: var(--text); font-size: 12px; font-weight: 900; }
-.stage-dot em { display: block; margin-top: 2px; color: var(--muted); font-size: 8px; font-style: normal; }
+.stage-dot em { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; font-style: normal; }
 .stage-dot.done { border-color: rgba(63,230,200,0.5); background: rgba(63,230,200,0.1); }
 .stage-dot.done b, .stage-dot.done em { color: var(--cyan); }
 .stage-dot.now { border-color: rgba(245,197,66,0.65); background: rgba(245,197,66,0.12); }
@@ -1085,7 +1100,7 @@ canvas.luck { width: 100%; height: 90px; display: block; background: var(--panel
 .saved-mission-actions { display: flex; gap: 7px; flex-wrap: wrap; }
 .saved-mission-actions button { padding: 8px 11px; }
 .checkpoint-offer { display: grid; gap: 6px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
-.checkpoint-offer small { color: var(--muted); font-size: 10px; line-height: 1.4; }
+.checkpoint-offer small { color: var(--muted); font-size: 11px; line-height: 1.4; }
 .checkpoint-offer .save-unaffordable { color: var(--gold); }
 .checkpoint-offer button { justify-self: start; }
 .checkpoint-offer button:disabled { opacity: .48; cursor: not-allowed; }
@@ -1105,6 +1120,24 @@ canvas.luck { width: 100%; height: 90px; display: block; background: var(--panel
 }
 
 .panel h4 { margin: 14px 0 6px; font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); }
+
+/* Mission panel: one heading row, then what you own. */
+.machine-head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: 10px; margin-bottom: 7px;
+}
+.machine-head h4 { margin: 0; }
+.machine-yield { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.machine-yield b { color: var(--text); }
+
+/* Goals: three opened-on-demand groups instead of one long wall. */
+.goals-group { margin-top: 10px; }
+.goals-group summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.goals-group summary em {
+  font-style: normal; font-size: 11px; font-weight: 700; color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.goals-group[open] summary { margin-bottom: 6px; }
 
 .chips { display: flex; flex-wrap: wrap; gap: 5px; }
 .chip {
@@ -1162,11 +1195,12 @@ canvas.luck { width: 100%; height: 90px; display: block; background: var(--panel
 .draft-kicker { color: var(--gold); font-size: 9px; font-weight: 900; letter-spacing: 1.5px; }
 .draft-score { display: grid; justify-items: end; flex: 0 0 auto; }
 .draft-score b { color: var(--gold); font-size: 24px; line-height: 1; font-variant-numeric: tabular-nums; }
-.draft-score span { color: var(--muted); margin-top: 4px; font-size: 10px; }
+.draft-score span { color: var(--muted); margin-top: 4px; font-size: 11px; }
+.draft-sub { margin-top: 3px; color: var(--muted); font-size: 12px; }
 .draft-instruction { margin-top: 7px; color: var(--text); font-size: 12.5px; font-weight: 700; }
 .draft-quip .voice-line { margin: 6px 0; padding: 6px 8px; font-size: 11.5px; }
 .draft-log { margin: 4px 0; }
-.draft-log summary { color: var(--muted); font-size: 10px; cursor: pointer; }
+.draft-log summary { color: var(--muted); font-size: 11px; cursor: pointer; }
 .draft-log .fragment.compact { margin: 5px 0; }
 .upgrade-grid { display: grid; gap: 7px; margin-top: 8px; }
 .upgrade {
@@ -1200,19 +1234,22 @@ canvas.luck { width: 100%; height: 90px; display: block; background: var(--panel
   color: var(--tag);
   border-radius: 99px;
   padding: 2px 7px;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 850;
   letter-spacing: .8px;
 }
-.stack-meter { display: grid; justify-items: end; gap: 3px; flex: 0 0 auto; color: var(--muted); font-size: 9px; font-variant-numeric: tabular-nums; }
+.stack-meter { display: grid; justify-items: end; gap: 3px; flex: 0 0 auto; color: var(--muted); font-size: 10px; font-variant-numeric: tabular-nums; }
 .stack-meter > div { display: flex; gap: 3px; }
 .stack-meter i { width: 7px; height: 7px; border: 1px solid color-mix(in srgb, var(--tag) 65%, transparent); border-radius: 50%; }
 .stack-meter i.filled { background: var(--tag); box-shadow: 0 0 6px color-mix(in srgb, var(--tag) 70%, transparent); }
-.upgrade-impact { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 8px; padding: 6px 8px; border-radius: 9px; background: rgba(0,0,0,.24); border: 1px solid rgba(255,255,255,.045); }
-.upgrade-impact .impact-label { flex: 1 1 100%; color: var(--muted); font-size: 9px; text-transform: uppercase; letter-spacing: .8px; }
-.upgrade-impact strong { color: var(--cyan); font-size: 12px; font-variant-numeric: tabular-nums; }
-.upgrade-impact em { color: var(--gold); font-size: 10px; font-style: normal; font-weight: 800; }
-.upgrade-impact.utility-impact { color: var(--tag); font-size: 10px; font-weight: 750; }
+/* One small fact per card instead of a three-line RTP panel. */
+.upgrade-impact {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 3px 9px; border-radius: 999px;
+  background: rgba(0,0,0,.24); border: 1px solid rgba(255,255,255,.05);
+}
+.upgrade-impact em { color: var(--cyan); font-size: 11px; font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; }
+.upgrade-impact.utility-impact { color: var(--muted); font-size: 11px; font-weight: 700; }
 @keyframes card-rise { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
 .draft-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
 .draft-foot .btn-ghost2 { padding: 9px 12px; font-size: 12px; }
@@ -1290,7 +1327,7 @@ canvas.luck { width: 100%; height: 90px; display: block; background: var(--panel
 .daily-num b { font-size: 26px; line-height: 1; color: var(--cyan); font-variant-numeric: tabular-nums; }
 .daily-num span {
   margin-top: 3px;
-  font-size: 9px;
+  font-size: 10px;
   letter-spacing: 1px;
   text-transform: uppercase;
   color: var(--muted);
@@ -1331,7 +1368,7 @@ canvas.luck { width: 100%; height: 90px; display: block; background: var(--panel
   background: linear-gradient(90deg, var(--cyan), #b6fff1);
   transition: width 0.35s ease;
 }
-.mission-prog { font-size: 10px; color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+.mission-prog { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
 
 .ach-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 6px 0 4px; }
 .ach {
@@ -1353,7 +1390,7 @@ canvas.luck { width: 100%; height: 90px; display: block; background: var(--panel
 .ach.on .ach-icon { color: var(--gold); }
 .ach-body { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .ach-body b { font-size: 11.5px; line-height: 1.25; }
-.ach-body em { font-style: normal; font-size: 10px; line-height: 1.3; color: var(--muted); }
+.ach-body em { font-style: normal; font-size: 11px; line-height: 1.3; color: var(--muted); }
 
 .stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 6px; }
 .stat {
@@ -1366,7 +1403,7 @@ canvas.luck { width: 100%; height: 90px; display: block; background: var(--panel
   background: var(--panel2);
 }
 .stat b { font-size: 15px; font-variant-numeric: tabular-nums; }
-.stat span { font-size: 9.5px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+.stat span { font-size: 10.5px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
 
 /* ---------------------------------------------------------------------------
    Touch and small screens
@@ -1431,15 +1468,20 @@ html { -webkit-text-size-adjust: 100%; }
   .reels { padding: 7px; gap: 5px; }
   .meter { padding: 7px 10px; }
   .meter-value { font-size: 21px; }
-  .badge { font-size: 10px; padding: 3px 7px; letter-spacing: 0.5px; }
+  .badge { font-size: 11px; padding: 3px 7px; letter-spacing: 0.5px; }
   .controls { gap: 8px; }
   .controls .ghost { padding: 0 12px; font-size: 12px; }
   .controls .spin { letter-spacing: 2px; }
-  .mission-event-glyph { flex-basis: 24px; width: 24px; height: 24px; font-size: 16px; }
+  .win-event-glyph { flex-basis: 22px; width: 22px; height: 22px; font-size: 14px; }
 }
 
 /* Short screens: landscape phones and small windows. The cabinet background is
    the first thing to go so the spin button stays on screen. */
+@media (max-height: 700px) and (max-width: 420px) {
+  /* A 320x640 phone keeps the art, but pays for it with a slightly smaller
+     reel window so the spin button stays above the fold. */
+  :root { --cell: clamp(46px, 14.2vw, 60px); }
+}
 @media (max-height: 620px) {
   :root { --cell: clamp(38px, 9.5vh, 54px); }
   .cabinet {
@@ -1470,7 +1512,7 @@ html { -webkit-text-size-adjust: 100%; }
   .coin.rain,
   .spark-glow,
   .feature-strip,
-  .mission-event,
+  .win-banner.event-only,
   .cell.hit,
   .cell.line-hit,
   .payline,
