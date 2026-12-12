@@ -35,6 +35,11 @@ export function symbolMarkupFor(sym) {
     SCATTER: 'symbol-scatter.webp',
     WILD: 'symbol-wild.webp',
     SEVEN: 'symbol-7.webp',
+    A: 'symbol-a.webp',
+    K: 'symbol-k.webp',
+    Q: 'symbol-q.webp',
+    J: 'symbol-j.webp',
+    10: 'symbol-10.webp',
   };
   const file = files[sym];
   if (!file) return `<span class="glyph">${glyphFor(sym)}</span>`;
