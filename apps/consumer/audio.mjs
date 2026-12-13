@@ -62,6 +62,24 @@ export function missionEventSound(multiplier) {
   notes.forEach((freq, i) => tone(freq, i * 0.065, 0.2, 0.045, 'triangle'));
 }
 
+/**
+ * The Vault Multiplier landing on a paid spin. It has to sound like money
+ * being stacked, not like another UI blip, and it has to get bigger with the
+ * number: x2 is a short two-note lift, x10 is a cascade.
+ */
+export function vaultMultiplierSound(multiplier) {
+  if (multiplier <= 1) return;
+  const steps = multiplier >= 10 ? 6 : multiplier >= 5 ? 5 : multiplier >= 3 ? 4 : 3;
+  const base = [523, 659, 784, 988, 1175, 1397];
+  for (let i = 0; i < steps; i++) {
+    tone(base[i % base.length], i * 0.055, 0.18, 0.05, 'triangle');
+    // a coin edge on each note, so it reads as tokens rather than a melody
+    tone(base[i % base.length] * 2, i * 0.055 + 0.01, 0.07, 0.018, 'sine');
+  }
+  // the slam: the number landing
+  tone(98, steps * 0.055, 0.28, 0.075, 'sine');
+}
+
 export function actClearSound() {
   [392, 494, 587, 784].forEach((freq, i) => tone(freq, i * 0.075, 0.22, 0.055, 'triangle')); 
   tone(196, 0.08, 0.34, 0.035, 'sine');
@@ -233,7 +251,10 @@ const MUSIC_LEVEL = 1;
 
 const BEDS = Object.freeze({
   vault: {
-    bpm: 84,
+    // 92, not 84: the floor bed was a wash with no pulse. The extra 8 BPM plus
+    // a soft kick and a shaker give it a groove without turning it into the
+    // feature bed - the feature still has to feel like a different room.
+    bpm: 92,
     steps: 8,
     level: 1,
     pad: [
@@ -405,8 +426,15 @@ function scheduleStep(step, when) {
     if (inBar === 0) {
       for (const freq of chord) padVoice(freq, when, beat * 3.6);
     }
-    if (inBar === 0 || inBar === 4) bassVoice(chord[0] / 2, when, beat * 0.9);
-    if (inBar === 2 || inBar === 6) pluckVoice(chord[bedConfig.motif[inBar]] * 2, when);
+    // A soft heartbeat on the beat and a shaker between them. The floor bed
+    // used to float with no pulse at all - that is exactly what "no energy"
+    // sounds like. It stays lighter than the feature: two kicks, not four.
+    if (inBar === 0 || inBar === 4) {
+      kickVoice(when, 0.03);
+      bassVoice(chord[0] / 2, when, beat * 0.9);
+    }
+    if (inBar === 2 || inBar === 6) hatVoice(when, 0.008);
+    if (inBar === 1 || inBar === 5) pluckVoice(chord[bedConfig.motif[inBar]] * 2, when);
     return;
   }
 

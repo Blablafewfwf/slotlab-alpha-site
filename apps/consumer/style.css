@@ -428,6 +428,46 @@ body.feature-room .feature-hint { opacity: 0.28; }
   80% { transform: translate3d(-2px, 1px, 0); }
 }
 
+/* --- Vault Multiplier stamp ---
+   The round's multiplier is drawn after the reels, so this lands on top of the
+   settled grid and leaves before the win total finishes counting. It is a
+   stamp, not a banner: one hard slam, no looping. */
+.vault-stamp {
+  position: absolute;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  background: radial-gradient(46% 38% at 50% 50%, rgba(240, 196, 106, 0.22), transparent 70%);
+}
+.vault-stamp-inner {
+  display: inline-flex;
+  align-items: baseline;
+  font: 950 clamp(64px, 26vw, 132px)/0.9 "Arial Black", Impact, ui-sans-serif, system-ui, sans-serif;
+  color: #ffe9a8;
+  letter-spacing: -3px;
+  text-shadow:
+    0 0 22px rgba(255, 214, 120, 0.55),
+    0 0 60px rgba(240, 160, 60, 0.35),
+    0 4px 0 #8a5a12,
+    0 8px 22px rgba(0, 0, 0, 0.6);
+  animation: vaultStamp 1.45s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+.vault-stamp-x { font-size: 0.52em; margin-right: 0.02em; color: #ffd166; }
+@keyframes vaultStamp {
+  0% { opacity: 0; transform: scale(3) rotate(-16deg); filter: blur(6px); }
+  16% { opacity: 1; transform: scale(0.9) rotate(-7deg); filter: blur(0); }
+  26% { transform: scale(1.06) rotate(-7deg); }
+  36% { transform: scale(1) rotate(-7deg); }
+  74% { opacity: 1; transform: scale(1.01) rotate(-7deg); }
+  100% { opacity: 0; transform: scale(1.12) rotate(-7deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vault-stamp-inner { animation: none; }
+  .vault-stamp { background: none; }
+}
+
 /* the fifth reel is slowing for a real feature — the cabinet tenses up */
 .cabinet.anticipating {
   border-color: rgba(245, 197, 66, 0.55);

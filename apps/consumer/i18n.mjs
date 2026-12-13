@@ -71,7 +71,7 @@ const EN = Object.freeze({
     'Winning lines pay left to right. Land 3 SCATTER symbols anywhere in the grid to unlock {count} free spins. The banner above the reels counts them for you.',
   'help.buy.title': 'Buying the round',
   'help.buy.body':
-    'Pay for the free-spin round instead of waiting for 3 SCATTERs: 34× your bet, returning {rtp}% on average. Same round, same maths, paid in tokens — never real money.',
+    'Pay for the free-spin round instead of waiting for 3 SCATTERs: {price}× your bet, returning {rtp}% on average. Same round, same maths, paid in tokens — never real money.',
   'help.run.title': 'Run',
   'help.run.body':
     'Run is a separate challenge: 15 spins per act, four acts, and no tokens wagered. Clearing an act pays tokens.',
@@ -343,7 +343,7 @@ const EN = Object.freeze({
   'buy.round': 'You get',
   'buy.roundValue': '{count} free spins, line wins ×{mult}',
   'buy.average': 'Average return',
-  'buy.note': 'A bought round returns {rtp}% of its price on average. That is the floor rate, paid up front — the same maths, not a better one. Nothing here is real money.',
+  'buy.note': 'A bought round returns {rtp}% of its price on average. The price is rounded down, so that is a hair above the floor - the same maths, not a better one. Nothing here is real money.',
   'buy.confirm': 'Pay {price}',
   'buy.cancel': 'Not now',
   'buy.insufficient': 'A bought round costs {price} tokens. You have {balance}.',
@@ -404,7 +404,7 @@ const EL = Object.freeze({
     'Οι γραμμές πληρώνουν από αριστερά προς δεξιά. Βάλε 3 σύμβολα SCATTER οπουδήποτε στο πλέγμα για να πάρεις {count} δωρεάν περιστροφές. Η μπάρα πάνω από τους τροχούς τις μετρά για σένα.',
   'help.buy.title': 'Αγορά του γύρου',
   'help.buy.body':
-    'Πλήρωσε για τον γύρο δωρεάν περιστροφών αντί να περιμένεις 3 SCATTER: 34× το ποντάρισμα, μέση επιστροφή {rtp}%. Ίδιος γύρος, ίδια μαθηματικά, σε μάρκες — ποτέ πραγματικά χρήματα.',
+    'Πλήρωσε για τον γύρο δωρεάν περιστροφών αντί να περιμένεις 3 SCATTER: {price}× το ποντάρισμα, μέση επιστροφή {rtp}%. Ίδιος γύρος, ίδια μαθηματικά, σε μάρκες — ποτέ πραγματικά χρήματα.',
   'help.run.title': 'Αποστολή',
   'help.run.body':
     'Η Αποστολή είναι ξεχωριστή πρόκληση: 15 περιστροφές ανά πράξη, τέσσερις πράξεις, χωρίς ποντάρισμα μαρκών. Κάθε πράξη που περνάς πληρώνει μάρκες.',
@@ -679,7 +679,7 @@ const EL = Object.freeze({
   'buy.round': 'Παίρνεις',
   'buy.roundValue': '{count} δωρεάν περιστροφές, γραμμές ×{mult}',
   'buy.average': 'Μέση επιστροφή',
-  'buy.note': 'Ένας αγορασμένος γύρος επιστρέφει κατά μέσο όρο {rtp}% της τιμής του. Είναι το ίδιο ποσοστό με το πάτωμα, πληρωμένο από πριν — τα ίδια μαθηματικά, όχι καλύτερα. Τίποτα εδώ δεν είναι πραγματικά χρήματα.',
+  'buy.note': 'Ένας αγορασμένος γύρος επιστρέφει κατά μέσο όρο {rtp}% της τιμής του. Η τιμή στρογγυλεύεται προς τα κάτω, οπότε είναι λίγο πάνω από το πάτωμα — τα ίδια μαθηματικά, όχι καλύτερα. Τίποτα εδώ δεν είναι πραγματικά χρήματα.',
   'buy.confirm': 'Πλήρωσε {price}',
   'buy.cancel': 'Όχι τώρα',
   'buy.insufficient': 'Ένας αγορασμένος γύρος κοστίζει {price} μάρκες. Έχεις {balance}.',

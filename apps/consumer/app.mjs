@@ -6,14 +6,14 @@ import { game } from '../../src/core/engine.mjs';
 import { rngForSpin, randomSeedHex } from '../../src/core/fair.mjs';
 import { sha256Hex } from '../../src/core/sha256.mjs';
 import { computeTheory } from '../../src/core/par.mjs';
-import { DEFAULT_BET, BET_PRESETS, WILD, SCATTER, PAYTABLE, SCATTER_PAYS, FREE_SPINS, buyPrice } from '../../src/core/config.mjs';
+import { DEFAULT_BET, BET_PRESETS, WILD, SCATTER, PAYTABLE, SCATTER_PAYS, FREE_SPINS, buyPrice, BUY_BONUS } from '../../src/core/config.mjs';
 import { scatterCells } from '../../src/core/evaluate.mjs';
 import { spinAll, createReel, paintGrid, decorativeGrid } from './reel.mjs';
 import {
   spinSound, featureUnlockSound, setMuted, lineTickSound, anticipationSound, tierSound,
   reelStopSound, upgradeSound, missionEventSound, actClearSound, actFailSound, runCompleteSound,
   impactSound, startMusic, stopMusic, pauseMusic, resumeMusic, duckMusic,
-  setMusicMode, setFeatureEnergy, vaultDoorSound, featureDoneSound,
+  setMusicMode, setFeatureEnergy, vaultDoorSound, featureDoneSound, vaultMultiplierSound,
 } from './audio.mjs';
 import { createVoice, fillLine, CHAPTERS, chaptersFor, epilogueFor, addFragment, hasFragment } from './story.mjs';
 import { missionEventForSpin, applyMissionEvent } from './mission-events.mjs';
@@ -363,6 +363,20 @@ function shake(tier) {
   void cabinet.offsetWidth;
   cabinet.classList.add(cls);
   window.setTimeout(() => cabinet.classList.remove(cls), 780);
+}
+
+/**
+ * Slam the Vault Multiplier over the cabinet. A stamp, not a banner: it lands
+ * once, hard, and is gone before the win total finishes counting.
+ */
+function stampMultiplier(mult) {
+  cabinet.querySelector('.vault-stamp')?.remove();
+  const el = document.createElement('div');
+  el.className = 'vault-stamp';
+  el.setAttribute('aria-hidden', 'true');
+  el.innerHTML = `<span class="vault-stamp-inner"><span class="vault-stamp-x">×</span>${mult}</span>`;
+  cabinet.appendChild(el);
+  window.setTimeout(() => el.remove(), 1500);
 }
 
 /**
@@ -1121,7 +1135,9 @@ async function playRound() {
     // Score; it cannot change the underlying reel outcome or token payout.
     const round = game.play(
       rngForSpin(runSeed, 'run', `${stageIndex}:${spinNonce}`),
-      build.mods,
+      // Mission opts out of the Vault Multiplier: its difficulty is calibrated
+      // against the unmultiplied maths, and it has its own Vault Events.
+      { ...build.mods, vaultMultiplier: false },
       BET,
     );
     state.run.nonce += 1;
@@ -1220,6 +1236,18 @@ async function playRound() {
 
   const totalWin = round.totalWin;
 
+  // The Vault Multiplier is drawn at the end of the round, so it is stamped
+  // after the reels (and after the feature) but before the win is announced.
+  // A multiplier on a losing round did nothing, so it is not shown.
+  const vaultMult = round.multiplier > 1 && round.rawWin > 0 ? round.multiplier : 1;
+  if (vaultMult > 1) {
+    stampMultiplier(vaultMult);
+    vaultMultiplierSound(vaultMult);
+    say('multiplier', { mult: vaultMult });
+    duckMusic(vaultMult >= 5 ? 0.28 : 0.4, 700);
+    await sleep(reduceMotion ? 160 : 780);
+  }
+
   state.balance += totalWin;
   state.won += totalWin;
   state.sessionWon += totalWin;
@@ -1248,7 +1276,10 @@ async function playRound() {
 
   if (totalWin > 0) {
     const tier = tierFor(totalWin / state.bet);
-    showWin({ amount: totalWin, tier, unit: 'tokens' });
+    const sub = vaultMult > 1
+      ? t('win.eventTimes', { base: fmt(round.rawWin), mult: vaultMult })
+      : '';
+    showWin({ amount: totalWin, tier, unit: 'tokens', sub });
     if (tier === 'mega' || tier === 'legendary') say('bigWin');
     if (state.autoRunning && tier !== 'nice') {
       const hold = tier === 'legendary' ? 2300 : tier === 'mega' ? 1850 : 1250;
@@ -2445,7 +2476,7 @@ function renderHelp() {
       ${helpSection('help.spin')}
       ${helpSection('help.rtp')}
       ${helpSection('help.pay', { count: FREE_SPINS.count })}
-      ${helpSection('help.buy', { rtp: (THEORY.buyBonus.rtp * 100).toFixed(2) })}
+      ${helpSection('help.buy', { rtp: (THEORY.buyBonus.rtp * 100).toFixed(2), price: BUY_BONUS.price })}
       ${helpSection('help.run')}
       ${helpSection('help.goals')}
       ${helpSection('help.odds')}

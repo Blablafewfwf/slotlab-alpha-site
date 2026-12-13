@@ -9,10 +9,26 @@
 
 import {
   REELS, ROWS, LINES, WILD, SCATTER, REEL_WEIGHTS, PAYTABLE,
-  FREE_SPINS, DEFAULT_BET, BUY_BONUS, buyPrice,
+  FREE_SPINS, DEFAULT_BET, BUY_BONUS, buyPrice, VAULT_MULTIPLIER,
 } from './config.mjs';
 import { createWeightTable } from './rng.mjs';
 import { evaluateGrid } from './evaluate.mjs';
+
+// The multiplier table is static, so it is built once: multipliers in order,
+// with cumulative weights for rng.pick().
+const MULT_TABLE = (() => {
+  const events = VAULT_MULTIPLIER.events;
+  const mults = events.map((e) => e.mult);
+  const cumulative = [];
+  let total = 0;
+  for (const e of events) { total += e.weight; cumulative.push(total); }
+  return { mults, cumulative: cumulative.map((c) => c / total) };
+})();
+
+/** Draw this round's vault multiplier. One RNG call, like every other draw. */
+export function drawMultiplier(rng) {
+  return MULT_TABLE.mults[rng.pick(MULT_TABLE.cumulative)];
+}
 
 /**
  * Create a game instance. Weight tables are built once per wild-boost value,
@@ -141,15 +157,25 @@ export function createGame(overrides = {}) {
     const base = resolve(baseGrid, mods, bet);
 
     let featureResult = null;
-    let totalWin = base.win;
-
     if (base.scatterCount >= feature.trigger) {
       featureResult = featureRound(rng, mods, bet);
-      totalWin += featureResult.totalWin;
     }
+
+    // The vault decides last, from what is left of the stream. Drawn after the
+    // reels so the grid does not depend on it (every existing spin stays
+    // byte-identical), and independently of them, which is what keeps the
+    // expected return exact: E[mult x win] = E[mult] x E[win].
+    //
+    // Mission opts out (`vaultMultiplier: false`): its difficulty is calibrated
+    // against the unmultiplied maths, and it already has its own Vault Events.
+    const multiplier = mods.vaultMultiplier === false ? 1 : drawMultiplier(rng);
+    const rawWin = base.win + (featureResult?.totalWin ?? 0);
+    const totalWin = rawWin * multiplier;
 
     return {
       bet,
+      multiplier,
+      rawWin,
       base,
       feature: featureResult,
       totalWin,

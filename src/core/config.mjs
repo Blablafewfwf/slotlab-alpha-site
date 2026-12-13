@@ -44,19 +44,19 @@ export const PAY_ORDER = Object.freeze([
  * Tuned by tools/tune.mjs to hit 96.00% RTP.
  */
 export const PAYTABLE = Object.freeze({
-  SEVEN: { 3: 37, 4: 294, 5: 2718 },
-  CROWN: { 3: 24, 4: 156, 5: 1356 },
-  GEM: { 3: 16, 4: 99, 5: 810 },
-  A: { 3: 10, 4: 59, 5: 407 },
-  K: { 3: 7, 4: 39, 5: 270 },
-  Q: { 3: 5, 4: 30, 5: 203 },
-  J: { 3: 5, 4: 24, 5: 170 },
-  '10': { 3: 2, 4: 20, 5: 136 },
-  WILD: { 3: 119, 4: 779, 5: 6781 },
+  SEVEN: { 3: 35, 4: 283, 5: 2612 },
+  CROWN: { 3: 23, 4: 150, 5: 1302 },
+  GEM: { 3: 16, 4: 93, 5: 779 },
+  A: { 3: 10, 4: 57, 5: 391 },
+  K: { 3: 7, 4: 37, 5: 260 },
+  Q: { 3: 5, 4: 29, 5: 196 },
+  J: { 3: 4, 4: 23, 5: 164 },
+  '10': { 3: 2, 4: 19, 5: 130 },
+  WILD: { 3: 114, 4: 750, 5: 6521 },
 });
 
 /** Scatter pays, as a multiple of TOTAL bet, for 3 / 4 / 5+ scatters. */
-export const SCATTER_PAYS = Object.freeze({ 3: 2, 4: 7, 5: 36 });
+export const SCATTER_PAYS = Object.freeze({ 3: 2, 4: 7, 5: 34 });
 
 /**
  * Reel weight tables. Weights are relative, not percentages — the engine
@@ -122,23 +122,43 @@ export const FREE_SPINS = Object.freeze({
  * Buying the free-spin round outright instead of waiting for the trigger.
  *
  * The price is not a marketing number, it is derived from the feature's own
- * expected value. The PAR sheet puts one triggered round at 32.6528x bet
- * (12 spins that can retrigger), so 34x bet returns 96.04% — the same game,
- * bought in advance, never worse than the floor.
+ * expected value. One triggered round is 31.2684x bet (12 spins that can
+ * retrigger), so the fair price for exactly 96.000% is 32.5713x. The clean
+ * whole-token price is 32.5x, rounded DOWN so the buyer is never underpaid:
+ * that returns 96.215%, a hair above the floor, never below it.
  *
- * Exactly 96.000% would need 34.0133x bet, which is not a whole number of
- * tokens at any offered bet. Rather than shave the price up and quietly pay
- * under the advertised number, the price stays a clean 34x and the buy's own
- * RTP is computed and stated by `computeTheory().buyBonus`.
+ * A bought round does not draw the Vault Multiplier: the multiplier belongs to
+ * paid spins, and the buy is priced against the plain feature it hands over.
  */
 export const BUY_BONUS = Object.freeze({
-  price: 34,         // x total bet
+  price: 32.5,       // x total bet
 });
 
 /** What one bought round costs, in tokens, at a given bet. */
 export function buyPrice(bet = DEFAULT_BET) {
   return Math.round(bet * BUY_BONUS.price);
 }
+
+/**
+ * The Vault Multiplier: a random multiplier on a paid spin.
+ *
+ * Drawn independently of the reels, before they spin, and applied to the whole
+ * round's win. That independence is not a detail - it is what keeps the maths
+ * exactly computable: E[mult x win] = E[mult] x E[win]. The paytable is tuned
+ * so that the total still returns exactly 96.000%.
+ *
+ * Weights sum to 100000, so they read directly as "in 100000 spins":
+ *   96850 x1, 2400 x2, 600 x3, 120 x5, 30 x10  ->  E[mult] = 1.0435
+ */
+export const VAULT_MULTIPLIER = Object.freeze({
+  events: Object.freeze([
+    { mult: 1, weight: 96850 },
+    { mult: 2, weight: 2400 },
+    { mult: 3, weight: 600 },
+    { mult: 5, weight: 120 },
+    { mult: 10, weight: 30 },
+  ]),
+});
 
 /** Bet in credits: 20 lines at 1 credit each by default. */
 export function betTotal(bet = DEFAULT_BET) {

@@ -12,6 +12,12 @@
 
 /** Placeholders like {stage} are filled by fillLine(). */
 export const VOICE = Object.freeze({
+  multiplier: [
+    'The vault pays out. I had nothing to do with it. Obviously.',
+    'x{mult}. Do not let it go to your head.',
+    'I counted the coins twice. x{mult}. Both times.',
+    'A multiplier. Finally, something worth logging.',
+  ],
   boot: [
     'Oh. You are awake. Try not to embarrass us both.',
     'Unit 7 online. I have been waiting a long time.',
@@ -265,6 +271,12 @@ export const VOICE_CONTEXTS = Object.freeze(Object.keys(VOICE));
 // ---------------------------------------------------------------------------
 
 export const VOICE_EL = Object.freeze({
+  multiplier: [
+    'Το θησαυροφυλάκιο πληρώνει. Εγώ δεν είχα καμία σχέση. Προφανώς.',
+    'x{mult}. Μην το πάρεις πάνω σου.',
+    'Μέτρησα τις μάρκες δύο φορές. x{mult}. Και τις δύο.',
+    'Ένας πολλαπλασιαστής. Επιτέλους, κάτι που αξίζει καταγραφής.',
+  ],
   boot: [
     'Α. Ξύπνησες. Προσπάθησε να μη μας εκθέσεις.',
     'Μονάδα 7 σε λειτουργία. Περίμενα πολύ καιρό.',

@@ -11,7 +11,7 @@
 
 import {
   SYMBOLS, SCATTER, LINES, REEL_WEIGHTS, PAYTABLE, FREE_SPINS,
-  SCATTER_PAYS, PAY_SYMBOLS, DEFAULT_BET, BUY_BONUS, buyPrice,
+  SCATTER_PAYS, PAY_SYMBOLS, DEFAULT_BET, BUY_BONUS, buyPrice, VAULT_MULTIPLIER,
 } from './config.mjs';
 import { runLength, scatterMultiplierFor } from './evaluate.mjs';
 
@@ -118,6 +118,29 @@ export function triggerProbability(probs) {
 }
 
 /**
+ * Exact statistics of the Vault Multiplier table.
+ *
+ * `ev` is the only number the RTP needs: because the multiplier is drawn
+ * independently of the reels, the expected return is the plain return times
+ * this. `hitProbability` is how often it is anything but x1, for the UI and the
+ * PAR sheet.
+ */
+export function multiplierStats(events = VAULT_MULTIPLIER.events) {
+  let total = 0;
+  let weighted = 0;
+  let hit = 0;
+  let max = 1;
+  for (const e of events) {
+    total += e.weight;
+    weighted += e.weight * e.mult;
+    if (e.mult > 1) hit += e.weight;
+    if (e.mult > max) max = e.mult;
+  }
+  if (total <= 0) return { ev: 1, hitProbability: 0, max: 1 };
+  return { ev: weighted / total, hitProbability: hit / total, max };
+}
+
+/**
  * Full theoretical report. This is the PAR sheet.
  */
 export function computeTheory({
@@ -153,6 +176,12 @@ export function computeTheory({
 
   const rtp = lineRTP + scatterRTP + featureRTP;
 
+  // The Vault Multiplier scales the whole paid round. It is drawn independently
+  // of the reels, so the exact expectation is just the plain return times its
+  // expectation - no sampling, no approximation.
+  const mult = multiplierStats();
+  const totalRTP = rtp * mult.ev;
+
   // What one free-spin round is worth, in bet multiples. A bought round is
   // priced against this number, never against a guess: featureRTP is the
   // feature's contribution per spin, and pTrigger is how often that
@@ -168,8 +197,14 @@ export function computeTheory({
 
   return {
     bet,
-    rtp,
-    houseEdge: 1 - rtp,
+    rtp: totalRTP,
+    houseEdge: 1 - totalRTP,
+    // The return before the Vault Multiplier, kept so the effect of the
+    // multiplier is visible in the PAR sheet instead of folded into one number.
+    coreRTP: rtp,
+    multiplierEV: mult.ev,
+    multiplierHitProbability: mult.hitProbability,
+    maxMultiplier: mult.max,
     lineRTP,
     scatterRTP,
     featureRTP,
@@ -188,12 +223,12 @@ export function computeTheory({
       houseEdge: 1 - buyRTP,
       // The price that would make the buy exactly the floor RTP. Useful as a
       // check, not as a menu item: it is not a whole number of tokens.
-      fairPriceMultiple: rtp > 0 ? featureEV / rtp : 0,
+      fairPriceMultiple: totalRTP > 0 ? featureEV / totalRTP : 0,
     },
-    freeSpinContributionShare: rtp > 0 ? featureRTP / rtp : 0,
-    maxWinMultipleOfBet: (maxLinePay * lines) / bet,
-    maxScatterMultipleOfBet: maxScatterPay,
-    theoreticalMaxMultiple: (maxLinePay * lines + maxScatterPay * bet) / bet,
+    freeSpinContributionShare: totalRTP > 0 ? (featureRTP * mult.ev) / totalRTP : 0,
+    maxWinMultipleOfBet: (maxLinePay * lines * mult.max) / bet,
+    maxScatterMultipleOfBet: maxScatterPay * mult.max,
+    theoreticalMaxMultiple: ((maxLinePay * lines + maxScatterPay * bet) * mult.max) / bet,
   };
 }
 
