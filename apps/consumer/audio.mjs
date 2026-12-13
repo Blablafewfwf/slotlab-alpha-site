@@ -153,14 +153,8 @@ let noiseBuffer = null;
 function noiseBurst(gain) {
   if (muted) return;
   const c = ac();
-  if (!noiseBuffer) {
-    const length = Math.floor(c.sampleRate * 0.5);
-    noiseBuffer = c.createBuffer(1, length, c.sampleRate);
-    const data = noiseBuffer.getChannelData(0);
-    for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
-  }
   const src = c.createBufferSource();
-  src.buffer = noiseBuffer;
+  src.buffer = noiseFor(c);
   const band = c.createBiquadFilter();
   band.type = 'bandpass';
   band.Q.value = 0.9;
@@ -224,33 +218,63 @@ export function impactSound(tier) {
 }
 
 // ---------------------------------------------------------------------------
-// Background music: a slow, original "vault" bed, synthesised on the fly.
+// Background music: two original beds, synthesised on the fly.
 //
-// Two detuned saws hold a low pad, a sine pulse keeps time, and a sparse
-// triangle motif wanders over the chord. Nothing is sampled and nothing is
-// downloaded. Browsers only allow audio after a real tap, so the game calls
-// startMusic() on the first gesture; hidden tabs pause the scheduler so a phone
-// in a pocket does not burn battery.
+// `vault` is the floor music — a slow pad, a sine pulse and a sparse motif.
+// `surge` only plays inside the free-spin feature: faster, an eighth-note bass
+// pulse, a kick, a hat and a bright arpeggio, and no slow pad to blur it. The
+// point is that the bonus round sounds like a different room, not the same room
+// turned up. Nothing is sampled and nothing is downloaded. Browsers only allow
+// audio after a real tap, so the game calls startMusic() on the first gesture;
+// hidden tabs pause the scheduler so a phone in a pocket does not burn battery.
 // ---------------------------------------------------------------------------
 
 const MUSIC_LEVEL = 1;
-const MUSIC_BPM = 84;
-const MUSIC_BEAT = 60 / MUSIC_BPM;
-const MUSIC_STEP = MUSIC_BEAT / 2;
-const MUSIC_BAR = 8;
-const MUSIC_PAD = [
-  [220.0, 261.63, 329.63], // A minor
-  [174.61, 220.0, 261.63], // F
-  [130.81, 196.0, 261.63], // C
-  [196.0, 246.94, 293.66], // G
-];
-const MUSIC_MOTIF = [0, 2, 1, 2, 0, 1, 2, 1];
+
+const BEDS = Object.freeze({
+  vault: {
+    bpm: 84,
+    steps: 8,
+    level: 1,
+    pad: [
+      [220.0, 261.63, 329.63], // A minor
+      [174.61, 220.0, 261.63], // F
+      [130.81, 196.0, 261.63], // C
+      [196.0, 246.94, 293.66], // G
+    ],
+    motif: [0, 2, 1, 2, 0, 1, 2, 1],
+  },
+  surge: {
+    bpm: 126,
+    steps: 16,
+    level: 1.18,
+    // The same progression an octave up: brighter, and short stabs instead of
+    // a held pad, so the 126 BPM pulse stays readable.
+    pad: [
+      [440.0, 523.25, 659.25], // A minor
+      [349.23, 440.0, 523.25], // F
+      [523.25, 659.25, 783.99], // C
+      [392.0, 493.88, 587.33], // G
+    ],
+    motif: [0, 1, 2, 1, 0, 2, 1, 2, 0, 1, 2, 1, 2, 0, 1, 2],
+  },
+});
 
 let musicWanted = false;
 let musicTimer = 0;
 let musicStep = 0;
 let musicNext = 0;
 let musicBus = null;
+let bedGain = null;
+let musicMode = 'vault';
+let featureEnergy = 0;
+
+/** The bed level: mode loudness times the in-feature energy ramp. */
+function bedLevel() {
+  const bed = BEDS[musicMode];
+  if (musicMode !== 'surge') return bed.level;
+  return bed.level * (0.86 + 0.26 * featureEnergy);
+}
 
 function bus() {
   const c = ac();
@@ -260,6 +284,20 @@ function bus() {
     musicBus.connect(c.destination);
   }
   return musicBus;
+}
+
+/**
+ * Voices go through their own gain before the master bus, so the bed can be
+ * swapped (fade out, change tempo, fade in) without touching mute or ducking.
+ */
+function bed() {
+  const c = ac();
+  if (!bedGain) {
+    bedGain = c.createGain();
+    bedGain.gain.value = bedLevel();
+    bedGain.connect(bus());
+  }
+  return bedGain;
 }
 
 function padVoice(freq, when, dur) {
@@ -278,13 +316,13 @@ function padVoice(freq, when, dur) {
     o.start(when);
     o.stop(when + dur + 0.1);
   }
-  low.connect(g).connect(bus());
+  low.connect(g).connect(bed());
   g.gain.setValueAtTime(0.0001, when);
   g.gain.exponentialRampToValueAtTime(0.024, when + 0.6);
   g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
 }
 
-function bassVoice(freq, when, dur) {
+function bassVoice(freq, when, dur, gain = 0.075) {
   const c = ac();
   const o = c.createOscillator();
   const g = c.createGain();
@@ -292,46 +330,105 @@ function bassVoice(freq, when, dur) {
   o.frequency.setValueAtTime(freq, when);
   o.frequency.exponentialRampToValueAtTime(freq * 0.82, when + dur);
   g.gain.setValueAtTime(0.0001, when);
-  g.gain.exponentialRampToValueAtTime(0.075, when + 0.04);
+  g.gain.exponentialRampToValueAtTime(gain, when + 0.04);
   g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
-  o.connect(g).connect(bus());
+  o.connect(g).connect(bed());
   o.start(when);
   o.stop(when + dur + 0.05);
 }
 
-function pluckVoice(freq, when) {
+function pluckVoice(freq, when, dur = 0.42, gain = 0.02) {
   const c = ac();
   const o = c.createOscillator();
   const g = c.createGain();
   o.type = 'triangle';
   o.frequency.value = freq;
   g.gain.setValueAtTime(0.0001, when);
-  g.gain.exponentialRampToValueAtTime(0.02, when + 0.01);
-  g.gain.exponentialRampToValueAtTime(0.0001, when + 0.42);
-  o.connect(g).connect(bus());
+  g.gain.exponentialRampToValueAtTime(gain, when + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+  o.connect(g).connect(bed());
   o.start(when);
-  o.stop(when + 0.46);
+  o.stop(when + dur + 0.04);
+}
+
+/** Kick: a short pitch drop. The surge bed leans on it for pulse. */
+function kickVoice(when, gain = 0.06) {
+  const c = ac();
+  const o = c.createOscillator();
+  const g = c.createGain();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(118, when);
+  o.frequency.exponentialRampToValueAtTime(46, when + 0.11);
+  g.gain.setValueAtTime(0.0001, when);
+  g.gain.exponentialRampToValueAtTime(gain, when + 0.006);
+  g.gain.exponentialRampToValueAtTime(0.0001, when + 0.17);
+  o.connect(g).connect(bed());
+  o.start(when);
+  o.stop(when + 0.2);
+}
+
+function noiseFor(c) {
+  if (!noiseBuffer) {
+    const length = Math.floor(c.sampleRate * 0.5);
+    noiseBuffer = c.createBuffer(1, length, c.sampleRate);
+    const data = noiseBuffer.getChannelData(0);
+    for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
+  }
+  return noiseBuffer;
+}
+
+/** Hat: a sliver of filtered noise on the off-beats. */
+function hatVoice(when, gain = 0.014) {
+  const c = ac();
+  const src = c.createBufferSource();
+  src.buffer = noiseFor(c);
+  const band = c.createBiquadFilter();
+  band.type = 'highpass';
+  band.frequency.value = 7200;
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, when);
+  g.gain.exponentialRampToValueAtTime(gain, when + 0.004);
+  g.gain.exponentialRampToValueAtTime(0.0001, when + 0.05);
+  src.connect(band).connect(g).connect(bed());
+  src.start(when);
+  src.stop(when + 0.07);
 }
 
 function scheduleStep(step, when) {
-  const bar = Math.floor(step / MUSIC_BAR) % MUSIC_PAD.length;
-  const chord = MUSIC_PAD[bar];
-  const inBar = step % MUSIC_BAR;
-  if (inBar === 0) {
-    for (const freq of chord) padVoice(freq, when, MUSIC_BEAT * 3.6);
+  const bedConfig = BEDS[musicMode];
+  const bar = Math.floor(step / bedConfig.steps) % bedConfig.pad.length;
+  const chord = bedConfig.pad[bar];
+  const inBar = step % bedConfig.steps;
+  const beat = 60 / bedConfig.bpm;
+
+  if (musicMode === 'vault') {
+    if (inBar === 0) {
+      for (const freq of chord) padVoice(freq, when, beat * 3.6);
+    }
+    if (inBar === 0 || inBar === 4) bassVoice(chord[0] / 2, when, beat * 0.9);
+    if (inBar === 2 || inBar === 6) pluckVoice(chord[bedConfig.motif[inBar]] * 2, when);
+    return;
   }
-  if (inBar === 0 || inBar === 4) bassVoice(chord[0] / 2, when, MUSIC_BEAT * 0.9);
-  if (inBar === 2 || inBar === 6) {
-    pluckVoice(chord[MUSIC_MOTIF[inBar]] * 2, when);
+
+  // surge: quarter-note kick, off-beat hat, an eighth-note bass and a bright
+  // arpeggio. Deliberately no slow pad — it would blur the pulse.
+  if (inBar % 2 === 0) {
+    kickVoice(when, inBar % 8 === 0 ? 0.075 : 0.05);
+    bassVoice(chord[0] / 2, when, beat * 0.5, 0.055);
+  } else {
+    hatVoice(when);
   }
+  pluckVoice(chord[bedConfig.motif[inBar]] * 2, when, 0.15, 0.013);
 }
 
 function musicTick() {
   const c = ac();
+  const bedConfig = BEDS[musicMode];
+  const stepLength = 30 / bedConfig.bpm;
   while (musicNext < c.currentTime + 0.9) {
     scheduleStep(musicStep, musicNext);
-    musicStep = (musicStep + 1) % (MUSIC_BAR * MUSIC_PAD.length);
-    musicNext += MUSIC_STEP;
+    musicStep = (musicStep + 1) % (bedConfig.steps * bedConfig.pad.length);
+    musicNext += stepLength;
   }
 }
 
@@ -349,6 +446,56 @@ export function startMusic() {
   g.gain.cancelScheduledValues(c.currentTime);
   g.gain.setValueAtTime(g.gain.value, c.currentTime);
   g.gain.linearRampToValueAtTime(MUSIC_LEVEL, c.currentTime + 1.4);
+}
+
+/**
+ * Swap the bed. The feature calls this on the way in and on the way out: the
+ * old bed fades, the phrase restarts so the tempo change lands on a downbeat,
+ * and the new bed fades in. Repeating the same mode is a no-op.
+ */
+export function setMusicMode(mode) {
+  const next = BEDS[mode] ? mode : 'vault';
+  if (next === musicMode) return;
+  musicMode = next;
+  if (next !== 'surge') featureEnergy = 0;
+  const c = ac();
+  const g = bed();
+  g.gain.cancelScheduledValues(c.currentTime);
+  g.gain.setValueAtTime(g.gain.value, c.currentTime);
+  g.gain.linearRampToValueAtTime(0.0001, c.currentTime + 0.2);
+  musicStep = 0;
+  musicNext = c.currentTime + 0.24;
+  g.gain.linearRampToValueAtTime(bedLevel(), c.currentTime + 0.24 + 0.45);
+}
+
+/**
+ * Inside the feature the bed tightens as the spins run: 0 at the first spin,
+ * 1 at the last. It is a volume and density shift, never a pitch trick, so the
+ * tune stays the same tune the whole way through.
+ */
+export function setFeatureEnergy(level) {
+  featureEnergy = Math.max(0, Math.min(1, level));
+  if (!bedGain) return;
+  const c = ac();
+  bedGain.gain.cancelScheduledValues(c.currentTime);
+  bedGain.gain.setValueAtTime(bedGain.gain.value, c.currentTime);
+  bedGain.gain.linearRampToValueAtTime(bedLevel(), c.currentTime + 0.7);
+}
+
+/** The vault door slamming: sub thump, a scrape of metal, a low swell. */
+export function vaultDoorSound() {
+  if (muted) return;
+  thump(0.24);
+  noiseBurst(0.1);
+  tone(66, 0, 0.55, 0.055, 'sawtooth');
+  tone(99, 0.07, 0.42, 0.035, 'triangle');
+}
+
+/** The feature closing: a short descending resolve, so the floor bed can return. */
+export function featureDoneSound() {
+  if (muted) return;
+  [659, 523, 440, 330].forEach((freq, i) => tone(freq, i * 0.1, 0.34, 0.1, 'triangle'));
+  tone(220, 0.1, 0.5, 0.06, 'sine');
 }
 
 function quietMusic() {

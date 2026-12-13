@@ -166,16 +166,48 @@ body {
   box-shadow: 0 18px 46px rgba(0, 0, 0, 0.5), 0 0 26px rgba(189, 132, 37, 0.08), inset 0 1px 0 rgba(255,255,255,0.08);
   overflow: hidden;
 }
+/* The bonus room. Same cabinet, different room: warmer frame, violet light and
+   a slow sheen across the glass. The floor behind it dims so the cabinet is the
+   only lit thing on the page. */
 .cabinet.feature-active {
   background-image:
     linear-gradient(180deg, rgba(7,8,13,.18), rgba(7,8,13,.42)),
     url('assets/cabinet-bg-alternate.webp'),
-    radial-gradient(240px 180px at 100% 38%, rgba(156,104,232,.08), transparent 75%),
-    linear-gradient(180deg, #191a29, #0d1019 72%);
+    radial-gradient(240px 180px at 100% 38%, rgba(156,104,232,.18), transparent 75%),
+    linear-gradient(180deg, #1d1730, #0d1019 72%);
   background-size: auto, cover, auto, auto;
   background-position: center, center 48%, center, center;
   background-repeat: no-repeat;
+  border-color: rgba(156, 104, 232, 0.55);
+  box-shadow:
+    0 18px 46px rgba(0, 0, 0, 0.55),
+    0 0 36px rgba(156, 104, 232, 0.22),
+    inset 0 0 44px rgba(63, 230, 200, 0.06);
 }
+.cabinet.feature-active::after {
+  content: '';
+  position: absolute;
+  inset: -40% -20%;
+  pointer-events: none;
+  background: linear-gradient(115deg,
+    transparent 38%,
+    rgba(255, 215, 106, 0.09) 47%,
+    rgba(63, 230, 200, 0.09) 53%,
+    transparent 62%);
+  animation: featureSheen 6s ease-in-out infinite;
+}
+@keyframes featureSheen {
+  0%, 100% { transform: translateX(-24%); }
+  50% { transform: translateX(24%); }
+}
+body.feature-room {
+  background:
+    radial-gradient(120% 70% at 50% 0%, #1a1130, transparent 62%),
+    #07080d;
+}
+body.feature-room .topbar,
+body.feature-room .tabs { opacity: 0.85; }
+body.feature-room .feature-hint { opacity: 0.28; }
 
 .win-banner {
   min-height: 34px;
@@ -751,6 +783,92 @@ body {
   cursor: pointer;
 }
 .feature-strip .skip:hover { background: rgba(63, 230, 200, 0.18); }
+
+/* The label is the line the player reads every spin; keep it compact enough that
+   the whole strip fits one row on a normal phone. */
+.feature-strip #featureLabel { font-size: 13px; letter-spacing: 1.4px; }
+
+/* The strip carries a label, a multiplier, a running total and SKIP. On a
+   narrow phone the label gets its own row instead of shoving SKIP off the edge. */
+.feature-strip { flex-wrap: wrap; row-gap: 6px; }
+.feature-strip #featureLabel { min-width: 0; }
+.feature-strip .skip { flex: 0 0 auto; }
+@media (max-width: 380px) {
+  .feature-strip { letter-spacing: 1.2px; }
+  .feature-strip:not(.feature-intro) #featureLabel { flex: 1 1 100%; text-align: center; }
+}
+
+/* --- the vault gate: 1.5 s of theatre when the feature opens --- */
+.feature-gate {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  text-align: center;
+  cursor: pointer;
+  background:
+    radial-gradient(120% 90% at 50% 42%, rgba(30, 16, 56, 0.94), rgba(5, 5, 10, 0.985) 70%),
+    repeating-linear-gradient(90deg, rgba(255, 215, 106, 0.05) 0 2px, transparent 2px 26px);
+}
+.feature-gate.hidden { display: none; }
+/* The voice line lives under the gate: dim it instead of letting it ghost
+   through the door while the title is on screen. */
+.feature-gate:not(.hidden) ~ .voice { opacity: 0.06; }
+.feature-gate.off { opacity: 0; transition: opacity 0.3s ease-out; }
+.gate-inner {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  animation: gateSlam 0.55s cubic-bezier(0.2, 1.3, 0.35, 1) both;
+}
+@keyframes gateSlam {
+  from { opacity: 0; transform: scale(1.35); filter: blur(7px); }
+  60% { opacity: 1; }
+  to { opacity: 1; transform: scale(1); filter: blur(0); }
+}
+.gate-title {
+  font-size: clamp(19px, 6vw, 29px);
+  font-weight: 950;
+  letter-spacing: 2px;
+  line-height: 1.1;
+  color: #fff4cf;
+  text-shadow: 0 0 18px rgba(255, 215, 106, 0.6), 0 2px 0 #3a2400;
+}
+.gate-spins {
+  font-size: clamp(13px, 4.2vw, 17px);
+  font-weight: 900;
+  letter-spacing: 3px;
+  color: var(--cyan);
+}
+.gate-sub {
+  font-size: 11px;
+  line-height: 1.4;
+  max-width: 26ch;
+  color: rgba(240, 238, 255, 0.74);
+}
+.gate-tap {
+  margin-top: 4px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  color: rgba(255, 225, 150, 0.9);
+}
+
+/* Inside the bonus room the strip is the colour of the room, not the floor. */
+body.feature-room .feature-strip {
+  background: linear-gradient(90deg, rgba(156, 104, 232, 0.3), rgba(63, 230, 200, 0.18) 55%, rgba(255, 215, 106, 0.22));
+  border-color: rgba(255, 215, 106, 0.5);
+  color: #fff0c4;
+}
+body.feature-room .feature-strip #featureCount { color: #9ff5e6; }
+body.feature-room .feature-strip .skip {
+  border-color: rgba(255, 215, 106, 0.5);
+  background: rgba(255, 215, 106, 0.1);
+  color: #ffe8a6;
+}
 
 /* --- controls --- */
 .controls { display: flex; gap: 10px; align-items: stretch; }
@@ -1541,11 +1659,13 @@ html { -webkit-text-size-adjust: 100%; }
   .payline,
   .payline-dot,
   .upgrade,
-  .unit-face {
+  .unit-face,
+  .gate-inner {
     animation: none !important;
     transition: none !important;
   }
   .coin { display: none; }
+  .cabinet.feature-active::after { display: none; }
   .fx-flash, .fx-rays { display: none; }
   .win-banner { transition: none; }
   .mission-bar i { transition: none; }

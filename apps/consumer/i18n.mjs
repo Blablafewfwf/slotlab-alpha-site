@@ -321,6 +321,10 @@ const EN = Object.freeze({
   'win.tier.legendary': 'LEGENDARY',
 
   'feature.unlocked': '3 SCATTERs → {count} FREE SPINS UNLOCKED',
+  'feature.gateTitle': 'THE VAULT OPENS',
+  'feature.gateSpins': '{count} FREE SPINS',
+  'feature.gateSub': 'Line wins pay ×{mult} in here.',
+  'feature.gateTap': 'tap to continue',
   'feature.label': 'FREE SPIN {n} / {total}',
   'feature.done': 'FREE SPINS DONE',
   'feature.sub': 'spin {n} of {total}',
@@ -636,6 +640,10 @@ const EL = Object.freeze({
   'win.tier.legendary': 'ΘΡΥΛΙΚΟ',
 
   'feature.unlocked': '3 SCATTER → {count} ΔΩΡΕΑΝ ΠΕΡΙΣΤΡΟΦΕΣ',
+  'feature.gateTitle': 'ΤΟ ΘΗΣΑΥΡΟΦΥΛΑΚΕΙΟ ΑΝΟΙΓΕΙ',
+  'feature.gateSpins': '{count} ΔΩΡΕΑΝ ΠΕΡΙΣΤΡΟΦΕΣ',
+  'feature.gateSub': 'Οι γραμμές πληρώνουν ×{mult} εδώ μέσα.',
+  'feature.gateTap': 'πάτησε για συνέχεια',
   'feature.label': 'ΔΩΡΕΑΝ ΠΕΡΙΣΤΡΟΦΗ {n} / {total}',
   'feature.done': 'ΤΕΛΟΣ ΔΩΡΕΑΝ ΠΕΡΙΣΤΡΟΦΩΝ',
   'feature.sub': 'περιστροφή {n} από {total}',

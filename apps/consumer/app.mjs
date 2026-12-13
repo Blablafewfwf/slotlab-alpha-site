@@ -13,6 +13,7 @@ import {
   spinSound, featureUnlockSound, setMuted, lineTickSound, anticipationSound, tierSound,
   reelStopSound, upgradeSound, missionEventSound, actClearSound, actFailSound, runCompleteSound,
   impactSound, startMusic, stopMusic, pauseMusic, resumeMusic, duckMusic,
+  setMusicMode, setFeatureEnergy, vaultDoorSound, featureDoneSound,
 } from './audio.mjs';
 import { createVoice, fillLine, CHAPTERS, chaptersFor, epilogueFor, addFragment, hasFragment } from './story.mjs';
 import { missionEventForSpin, applyMissionEvent } from './mission-events.mjs';
@@ -50,6 +51,10 @@ const featureHintEl = document.getElementById('featureHint');
 const featureCount = document.getElementById('featureCount');
 const featureTotal = document.getElementById('featureTotal');
 const featureSkipBtn = document.getElementById('featureSkip');
+const featureGate = document.getElementById('featureGate');
+const gateTitle = document.getElementById('gateTitle');
+const gateSpins = document.getElementById('gateSpins');
+const gateSub = document.getElementById('gateSub');
 const spinLabel = document.getElementById('spinLabel');
 const spinSub = document.getElementById('spinSub');
 const autoBtn = document.getElementById('autoBtn');
@@ -648,12 +653,29 @@ async function waitFeaturePause(ms) {
   }
 }
 
+/** Tapping the gate shortens the intro. It never ends the feature. */
+let gateSkip = false;
+
+async function waitGate(ms) {
+  let remaining = ms;
+  while (remaining > 0 && !gateSkip) {
+    const beat = Math.min(80, remaining);
+    await sleep(beat);
+    remaining -= beat;
+  }
+}
+
 /**
  * Show the free spins the maths already resolved. Showing the real rounds (not
  * a cosmetic re-roll) matters: the grids on screen are the grids that paid.
  * Every free spin gets its own slow reveal and its own pause, so the player can
  * actually see what won what before the meter moves on. The SKIP button takes
  * the shortcut on your own time.
+ *
+ * The feature is presented as a different room: the floor dims, the cabinet's
+ * frame changes, a gate slams over the reels, the music switches to a faster
+ * bed and the bed tightens spin by spin. All of it is presentation — the maths
+ * has already decided every grid and every win before the gate opens.
  */
 async function animateFeature(feature, bet = state.bet) {
   const total = feature.spins.length;
@@ -666,7 +688,35 @@ async function animateFeature(feature, bet = state.bet) {
   const asAmount = (tokens) => (inRun ? +(tokens / bet).toFixed(2) : tokens);
   const asText = (tokens) => (inRun ? `+${(tokens / bet).toFixed(2)}x` : `+${fmt(tokens)}`);
   state.featureSkip = false;
+  gateSkip = false;
+  resetBanner();
   cabinet.classList.add('feature-active');
+  document.body.classList.add('feature-room');
+  featureStrip.classList.add('hidden');
+  vaultDoorSound();
+  setMusicMode('surge');
+  setFeatureEnergy(0);
+
+  // The gate: a beat of theatre so the bonus round starts somewhere else.
+  if (!reduceMotion) {
+    gateTitle.textContent = t('feature.gateTitle');
+    gateSpins.textContent = t('feature.gateSpins', { count: total });
+    gateSub.textContent = t('feature.gateSub', { mult: feature.multiplier });
+    featureGate.classList.remove('hidden', 'off');
+    featureGate.setAttribute('aria-hidden', 'false');
+    flashCabinet();
+    await waitGate(1500);
+    if (gateSkip) {
+      featureGate.classList.add('hidden');
+    } else {
+      featureGate.classList.add('off');
+      await sleep(300);
+      featureGate.classList.add('hidden');
+    }
+    featureGate.classList.remove('off');
+    featureGate.setAttribute('aria-hidden', 'true');
+  }
+
   featureStrip.classList.remove('hidden');
   featureStrip.classList.add('feature-intro');
   featureLabel.textContent = t('feature.unlocked', { count: total });
@@ -676,7 +726,7 @@ async function animateFeature(feature, bet = state.bet) {
 
   // Give the player time to notice why the feature started and what × means.
   // SKIP remains available during the intro and can jump straight to the total.
-  await waitFeaturePause(2200);
+  await waitFeaturePause(reduceMotion ? 500 : 1400);
   featureStrip.classList.remove('feature-intro');
 
   let running = 0;
@@ -687,6 +737,8 @@ async function animateFeature(feature, bet = state.bet) {
     featureLabel.textContent = t('feature.label', { n: i + 1, total });
     featureCount.textContent = `×${feature.multiplier}`;
     featureTotal.textContent = running > 0 ? asText(running) : '';
+    // The bed tightens spin by spin, so spin 10 does not sound like spin 1.
+    setFeatureEnergy(total > 1 ? i / (total - 1) : 1);
 
     resetBanner();
     if (i === 0) say('feature'); else if (Math.random() < 0.3) say('featureSpin', { n: i + 1 });
@@ -719,6 +771,11 @@ async function animateFeature(feature, bet = state.bet) {
 
   running = feature.totalWin;
   resetBanner();
+  // Close the room before the summary lands, so the floor bed is already coming
+  // back while the total counts up.
+  setFeatureEnergy(0);
+  setMusicMode('vault');
+  featureDoneSound();
   showWin({
     amount: asAmount(running), tier: tierFor(running / bet), unit, quiet: true,
     sub: t('feature.summary', { total, mult: feature.multiplier })
@@ -729,9 +786,10 @@ async function animateFeature(feature, bet = state.bet) {
   featureLabel.textContent = t('feature.done');
   featureCount.textContent = asText(running);
   featureTotal.textContent = '';
-  await sleep(reduceMotion ? 250 : 1750);
+  await sleep(reduceMotion ? 350 : 2000);
   featureStrip.classList.add('hidden');
   cabinet.classList.remove('feature-active');
+  document.body.classList.remove('feature-room');
   state.featureSkip = false;
 }
 
@@ -2413,6 +2471,8 @@ document.addEventListener('visibilitychange', () => {
   else resumeMusic();
 });
 featureSkipBtn.addEventListener('click', () => { state.featureSkip = true; });
+// Tapping the gate only shortens the intro; SKIP still means "end the feature".
+featureGate.addEventListener('click', () => { gateSkip = true; });
 
 for (const tab of document.querySelectorAll('.tabs button')) {
   tab.addEventListener('click', () => selectTab(tab.dataset.tab));
