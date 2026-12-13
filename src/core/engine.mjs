@@ -9,7 +9,7 @@
 
 import {
   REELS, ROWS, LINES, WILD, SCATTER, REEL_WEIGHTS, PAYTABLE,
-  FREE_SPINS, DEFAULT_BET,
+  FREE_SPINS, DEFAULT_BET, BUY_BONUS, buyPrice,
 } from './config.mjs';
 import { createWeightTable } from './rng.mjs';
 import { evaluateGrid } from './evaluate.mjs';
@@ -87,6 +87,52 @@ export function createGame(overrides = {}) {
   }
 
   /**
+   * The free-spin round on its own.
+   *
+   * Extracted so that a natural trigger and a bought round resolve the feature
+   * through the same code, in the same RNG order. `play` calls it exactly where
+   * it used to inline the loop, so existing results are unchanged; `buyFeature`
+   * calls it with a fresh RNG because there is no base spin to draw first.
+   */
+  function featureRound(rng, mods = {}, bet = DEFAULT_BET) {
+    const awarded = feature.count + (mods.freeSpinCountBonus ?? 0);
+    const freeMultiplier = feature.multiplier + (mods.freeSpinMultiplierBonus ?? 0);
+    const spins = [];
+    let remaining = Math.min(awarded, feature.maxSpins);
+    let retriggers = 0;
+    let freeWin = 0;
+    // Where the round grew, so the meter can count up to 12 and then jump to 18
+    // when the retrigger actually lands. `after` is the index of the spin that
+    // caused it; the extra spins follow.
+    const retriggerAt = [];
+
+    while (remaining > 0) {
+      remaining--;
+      const grid = drawGrid(rng, mods);
+      const res = resolve(grid, mods, bet, { freeSpin: true, freeMultiplier });
+      spins.push(res);
+      freeWin += res.win;
+
+      if (res.scatterCount >= feature.trigger && spins.length + remaining < feature.maxSpins) {
+        const extra = feature.retrigger + (mods.retriggerBonus ?? 0);
+        remaining += extra;
+        retriggers++;
+        retriggerAt.push({ after: spins.length - 1, extra });
+      }
+    }
+
+    return {
+      triggered: true,
+      awarded,
+      multiplier: freeMultiplier,
+      spins,
+      retriggers,
+      retriggerAt,
+      totalWin: freeWin,
+    };
+  }
+
+  /**
    * Play a full round, including any free spins it triggers.
    * Uses exactly the same RNG the caller supplies, so a round is reproducible.
    */
@@ -97,38 +143,9 @@ export function createGame(overrides = {}) {
     let featureResult = null;
     let totalWin = base.win;
 
-    const triggers = base.scatterCount >= feature.trigger;
-    if (triggers) {
-      const awarded = feature.count + (mods.freeSpinCountBonus ?? 0);
-      const freeMultiplier = feature.multiplier + (mods.freeSpinMultiplierBonus ?? 0);
-      const spins = [];
-      let remaining = Math.min(awarded, feature.maxSpins);
-      let retriggers = 0;
-      let freeWin = 0;
-
-      while (remaining > 0) {
-        remaining--;
-        const grid = drawGrid(rng, mods);
-        const res = resolve(grid, mods, bet, { freeSpin: true, freeMultiplier });
-        spins.push(res);
-        freeWin += res.win;
-
-        if (res.scatterCount >= feature.trigger && spins.length + remaining < feature.maxSpins) {
-          const extra = feature.retrigger + (mods.retriggerBonus ?? 0);
-          remaining += extra;
-          retriggers++;
-        }
-      }
-
-      featureResult = {
-        triggered: true,
-        awarded,
-        multiplier: freeMultiplier,
-        spins,
-        retriggers,
-        totalWin: freeWin,
-      };
-      totalWin += freeWin;
+    if (base.scatterCount >= feature.trigger) {
+      featureResult = featureRound(rng, mods, bet);
+      totalWin += featureResult.totalWin;
     }
 
     return {
@@ -142,7 +159,33 @@ export function createGame(overrides = {}) {
     };
   }
 
-  return { play, drawGrid, resolve, weights, paytable, feature, tablesFor };
+  /**
+   * Buy the free-spin round. Same feature, same odds, no base spin.
+   *
+   * A bought round is not a re-roll and not a better game: it returns exactly
+   * what a triggered round returns, so the price is the only thing that decides
+   * its RTP. `price` is charged by the caller; this function only resolves the
+   * round and reports what it cost, so the two can never disagree.
+   */
+  function buyFeature(rng, mods = {}, bet = DEFAULT_BET) {
+    const price = buyPrice(bet);
+    const result = featureRound(rng, mods, bet);
+    return {
+      bet,
+      price,
+      base: null,
+      feature: result,
+      totalWin: result.totalWin,
+      won: result.totalWin > 0,
+      multiplierOfBet: result.totalWin / bet,
+      bought: true,
+    };
+  }
+
+  return {
+    play, buyFeature, featureRound,
+    drawGrid, resolve, weights, paytable, feature, tablesFor,
+  };
 }
 
 /** The production game, configured straight from config.mjs. */

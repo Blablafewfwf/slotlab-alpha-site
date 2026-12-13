@@ -626,6 +626,7 @@ body.feature-room .feature-hint { opacity: 0.28; }
 
 .feature-hint {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   align-items: center;
   gap: 6px;
@@ -636,6 +637,63 @@ body.feature-room .feature-hint { opacity: 0.28; }
   font-weight: 800;
   letter-spacing: .45px;
   text-align: center;
+}
+
+/* "Buy it" lives in the advert for the round, so the price is never far from
+   the thing being sold. It is a pill, not a call to action: same size as the
+   line it sits in, no motion, no urgency. */
+.buy-link {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 215, 106, 0.4);
+  background: rgba(255, 215, 106, 0.09);
+  color: #ffe9a8;
+  font: inherit;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+}
+.buy-link b { color: #fff3c4; font-weight: 950; }
+.buy-link:hover { background: rgba(255, 215, 106, 0.17); border-color: rgba(255, 215, 106, 0.68); }
+.buy-link:active { transform: scale(0.97); }
+.buy-link:disabled { opacity: 0.38; cursor: default; }
+.buy-link:disabled:hover { background: rgba(255, 215, 106, 0.09); border-color: rgba(255, 215, 106, 0.4); }
+/* Not enough tokens: the pill stops promising and says so quietly. */
+.buy-link.short { border-color: rgba(255, 150, 110, 0.42); color: #ffc9a8; }
+
+/* --- buy bonus confirmation sheet --- */
+.buy-sheet {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 4px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, rgba(255, 215, 106, 0.05), rgba(255, 255, 255, 0.012));
+}
+.buy-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.buy-row b { color: #f4e7c0; font-weight: 900; text-align: right; }
+.buy-note { margin: 4px 0 0; font-size: 11.5px; line-height: 1.45; color: var(--muted); }
+.buy-short { margin: 2px 0 0; font-size: 12px; font-weight: 800; color: #ffb08a; }
+/* On a narrow phone a two-column row turns the value into a ragged right-hand
+   stack, so the label goes above its value instead. */
+@media (max-width: 360px) {
+  .buy-row { flex-direction: column; align-items: flex-start; gap: 1px; }
+  .buy-row b { text-align: left; }
 }
 .feature-hint::before { content: '✦'; color: var(--gold); font-size: 12px; text-shadow: 0 0 8px rgba(255,215,106,.55); }
 

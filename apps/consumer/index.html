@@ -63,7 +63,12 @@
     <div class="coin-layer" id="coinLayer" aria-hidden="true"></div>
     <div class="win-banner" id="winBanner"></div>
     <div class="reels" id="reels"></div>
-    <div class="feature-hint" id="featureHint">Land 3 SCATTER symbols anywhere to unlock 12 free spins.</div>
+    <div class="feature-hint" id="featureHint">
+      <span id="featureHintText">Land 3 SCATTER symbols anywhere to unlock 12 free spins.</span>
+      <button class="buy-link" id="buyBtn" type="button">
+        <span data-i18n="buy.open">Buy it</span> · <b id="buyPrice">680</b>
+      </button>
+    </div>
     <div class="feature-strip hidden" id="featureStrip">
       <span id="featureLabel">FREE SPIN 1 / 12</span>
       <span id="featureCount">×4</span>

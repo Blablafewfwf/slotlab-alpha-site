@@ -11,7 +11,7 @@
 
 import {
   SYMBOLS, SCATTER, LINES, REEL_WEIGHTS, PAYTABLE, FREE_SPINS,
-  SCATTER_PAYS, PAY_SYMBOLS, DEFAULT_BET,
+  SCATTER_PAYS, PAY_SYMBOLS, DEFAULT_BET, BUY_BONUS, buyPrice,
 } from './config.mjs';
 import { runLength, scatterMultiplierFor } from './evaluate.mjs';
 
@@ -153,6 +153,13 @@ export function computeTheory({
 
   const rtp = lineRTP + scatterRTP + featureRTP;
 
+  // What one free-spin round is worth, in bet multiples. A bought round is
+  // priced against this number, never against a guess: featureRTP is the
+  // feature's contribution per spin, and pTrigger is how often that
+  // contribution happens, so their ratio is the value of one occurrence.
+  const featureEV = pTrigger > 0 ? featureRTP / pTrigger : 0;
+  const buyRTP = BUY_BONUS.price > 0 ? featureEV / BUY_BONUS.price : 0;
+
   // A rough but useful overall hit frequency (overlap between lines ignored).
   const approxHit = 1 - (1 - perLineHit) ** lines;
 
@@ -173,6 +180,16 @@ export function computeTheory({
     triggerProbability: pTrigger,
     triggerOneIn: pTrigger > 0 ? 1 / pTrigger : Infinity,
     expectedFreeSpinsPerTrigger: expectedSpins,
+    featureEV,
+    buyBonus: {
+      priceMultiple: BUY_BONUS.price,
+      priceTokens: buyPrice(bet),
+      rtp: buyRTP,
+      houseEdge: 1 - buyRTP,
+      // The price that would make the buy exactly the floor RTP. Useful as a
+      // check, not as a menu item: it is not a whole number of tokens.
+      fairPriceMultiple: rtp > 0 ? featureEV / rtp : 0,
+    },
     freeSpinContributionShare: rtp > 0 ? featureRTP / rtp : 0,
     maxWinMultipleOfBet: (maxLinePay * lines) / bet,
     maxScatterMultipleOfBet: maxScatterPay,

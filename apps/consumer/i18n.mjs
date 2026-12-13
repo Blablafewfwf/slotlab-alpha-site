@@ -69,6 +69,9 @@ const EN = Object.freeze({
   'help.pay.title': 'Paying lines',
   'help.pay.body':
     'Winning lines pay left to right. Land 3 SCATTER symbols anywhere in the grid to unlock {count} free spins. The banner above the reels counts them for you.',
+  'help.buy.title': 'Buying the round',
+  'help.buy.body':
+    'Pay for the free-spin round instead of waiting for 3 SCATTERs: 34× your bet, returning {rtp}% on average. Same round, same maths, paid in tokens — never real money.',
   'help.run.title': 'Run',
   'help.run.body':
     'Run is a separate challenge: 15 spins per act, four acts, and no tokens wagered. Clearing an act pays tokens.',
@@ -332,6 +335,20 @@ const EN = Object.freeze({
   'feature.retriggerOne': '+{n} retrigger',
   'feature.retriggerMany': '+{n} retriggers',
   'feature.skip': 'SKIP',
+
+  'buy.open': 'Buy it',
+  'buy.why': 'Pay for the free-spin round now instead of waiting for the trigger',
+  'buy.title': 'Buy the vault round',
+  'buy.price': 'You pay',
+  'buy.round': 'You get',
+  'buy.roundValue': '{count} free spins, line wins ×{mult}',
+  'buy.average': 'Average return',
+  'buy.note': 'A bought round returns {rtp}% of its price on average. That is the floor rate, paid up front — the same maths, not a better one. Nothing here is real money.',
+  'buy.confirm': 'Pay {price}',
+  'buy.cancel': 'Not now',
+  'buy.insufficient': 'A bought round costs {price} tokens. You have {balance}.',
+  'buy.notInMission': 'The vault is shut during a Mission. Buy once you are back on the floor.',
+  'buy.result': 'paid {price} · won {win} · net {net}',
 });
 
 const EL = Object.freeze({
@@ -385,6 +402,9 @@ const EL = Object.freeze({
   'help.pay.title': 'Πληρωμές',
   'help.pay.body':
     'Οι γραμμές πληρώνουν από αριστερά προς δεξιά. Βάλε 3 σύμβολα SCATTER οπουδήποτε στο πλέγμα για να πάρεις {count} δωρεάν περιστροφές. Η μπάρα πάνω από τους τροχούς τις μετρά για σένα.',
+  'help.buy.title': 'Αγορά του γύρου',
+  'help.buy.body':
+    'Πλήρωσε για τον γύρο δωρεάν περιστροφών αντί να περιμένεις 3 SCATTER: 34× το ποντάρισμα, μέση επιστροφή {rtp}%. Ίδιος γύρος, ίδια μαθηματικά, σε μάρκες — ποτέ πραγματικά χρήματα.',
   'help.run.title': 'Αποστολή',
   'help.run.body':
     'Η Αποστολή είναι ξεχωριστή πρόκληση: 15 περιστροφές ανά πράξη, τέσσερις πράξεις, χωρίς ποντάρισμα μαρκών. Κάθε πράξη που περνάς πληρώνει μάρκες.',
@@ -651,6 +671,20 @@ const EL = Object.freeze({
   'feature.retriggerOne': '+{n} επανενεργοποίηση',
   'feature.retriggerMany': '+{n} επανενεργοποιήσεις',
   'feature.skip': 'ΠΑΡΑΛΕΙΨΗ',
+
+  'buy.open': 'Αγόρασέ το',
+  'buy.why': 'Πλήρωσε τώρα για τις δωρεάν περιστροφές αντί να περιμένεις να ενεργοποιηθούν',
+  'buy.title': 'Αγορά γύρου θησαυροφυλακείου',
+  'buy.price': 'Πληρώνεις',
+  'buy.round': 'Παίρνεις',
+  'buy.roundValue': '{count} δωρεάν περιστροφές, γραμμές ×{mult}',
+  'buy.average': 'Μέση επιστροφή',
+  'buy.note': 'Ένας αγορασμένος γύρος επιστρέφει κατά μέσο όρο {rtp}% της τιμής του. Είναι το ίδιο ποσοστό με το πάτωμα, πληρωμένο από πριν — τα ίδια μαθηματικά, όχι καλύτερα. Τίποτα εδώ δεν είναι πραγματικά χρήματα.',
+  'buy.confirm': 'Πλήρωσε {price}',
+  'buy.cancel': 'Όχι τώρα',
+  'buy.insufficient': 'Ένας αγορασμένος γύρος κοστίζει {price} μάρκες. Έχεις {balance}.',
+  'buy.notInMission': 'Το θησαυροφυλάκειο είναι κλειστό στην Αποστολή. Αγόρασε όταν επιστρέψεις στο πάτωμα.',
+  'buy.result': 'πλήρωσες {price} · κέρδισες {win} · καθαρό {net}',
 });
 
 export const MESSAGES = Object.freeze({ en: EN, el: EL });

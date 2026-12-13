@@ -6,7 +6,7 @@ import { game } from '../../src/core/engine.mjs';
 import { rngForSpin, randomSeedHex } from '../../src/core/fair.mjs';
 import { sha256Hex } from '../../src/core/sha256.mjs';
 import { computeTheory } from '../../src/core/par.mjs';
-import { DEFAULT_BET, BET_PRESETS, WILD, SCATTER, PAYTABLE, SCATTER_PAYS, FREE_SPINS } from '../../src/core/config.mjs';
+import { DEFAULT_BET, BET_PRESETS, WILD, SCATTER, PAYTABLE, SCATTER_PAYS, FREE_SPINS, buyPrice } from '../../src/core/config.mjs';
 import { scatterCells } from '../../src/core/evaluate.mjs';
 import { spinAll, createReel, paintGrid, decorativeGrid } from './reel.mjs';
 import {
@@ -47,7 +47,9 @@ const voiceText = document.getElementById('voiceText');
 const panel = document.getElementById('panel');
 const featureStrip = document.getElementById('featureStrip');
 const featureLabel = document.getElementById('featureLabel');
-const featureHintEl = document.getElementById('featureHint');
+const featureHintText = document.getElementById('featureHintText');
+const buyBtn = document.getElementById('buyBtn');
+const buyPriceEl = document.getElementById('buyPrice');
 const featureCount = document.getElementById('featureCount');
 const featureTotal = document.getElementById('featureTotal');
 const featureSkipBtn = document.getElementById('featureSkip');
@@ -678,7 +680,15 @@ async function waitGate(ms) {
  * has already decided every grid and every win before the gate opens.
  */
 async function animateFeature(feature, bet = state.bet) {
-  const total = feature.spins.length;
+  const resolved = feature.spins.length;
+  // The meter counts up to what the machine advertised and only grows when a
+  // retrigger actually lands. A round of 18 therefore opens saying 12 — the
+  // number on the cabinet — and jumps to 18 on the spin that earns it.
+  const awarded = feature.awarded ?? resolved;
+  const retriggerAt = feature.retriggerAt ?? [];
+  const totalSoFar = (shown) => awarded + retriggerAt
+    .filter((r) => r.after < shown)
+    .reduce((sum, r) => sum + r.extra, 0);
   // In a Mission the certified win is counted in Mission Score, so the same
   // numbers must not be labelled or shown as tokens. `bet` is the stake the
   // round was actually played at — in a Mission that is not the player's own
@@ -700,7 +710,7 @@ async function animateFeature(feature, bet = state.bet) {
   // The gate: a beat of theatre so the bonus round starts somewhere else.
   if (!reduceMotion) {
     gateTitle.textContent = t('feature.gateTitle');
-    gateSpins.textContent = t('feature.gateSpins', { count: total });
+    gateSpins.textContent = t('feature.gateSpins', { count: awarded });
     gateSub.textContent = t('feature.gateSub', { mult: feature.multiplier });
     featureGate.classList.remove('hidden', 'off');
     featureGate.setAttribute('aria-hidden', 'false');
@@ -719,7 +729,7 @@ async function animateFeature(feature, bet = state.bet) {
 
   featureStrip.classList.remove('hidden');
   featureStrip.classList.add('feature-intro');
-  featureLabel.textContent = t('feature.unlocked', { count: total });
+  featureLabel.textContent = t('feature.unlocked', { count: awarded });
   featureCount.textContent = `×${feature.multiplier}`;
   featureTotal.textContent = '';
   featureUnlockSound();
@@ -730,15 +740,16 @@ async function animateFeature(feature, bet = state.bet) {
   featureStrip.classList.remove('feature-intro');
 
   let running = 0;
-  for (let i = 0; i < total; i++) {
+  for (let i = 0; i < resolved; i++) {
     if (state.featureSkip) break;
     const spin = feature.spins[i];
-    const isLast = i === total - 1;
-    featureLabel.textContent = t('feature.label', { n: i + 1, total });
+    const isLast = i === resolved - 1;
+    // 12 / 12, then 13 / 18 the moment a retrigger lands.
+    featureLabel.textContent = t('feature.label', { n: i + 1, total: totalSoFar(i) });
     featureCount.textContent = `×${feature.multiplier}`;
     featureTotal.textContent = running > 0 ? asText(running) : '';
     // The bed tightens spin by spin, so spin 10 does not sound like spin 1.
-    setFeatureEnergy(total > 1 ? i / (total - 1) : 1);
+    setFeatureEnergy(resolved > 1 ? i / (resolved - 1) : 1);
 
     resetBanner();
     if (i === 0) say('feature'); else if (Math.random() < 0.3) say('featureSpin', { n: i + 1 });
@@ -751,7 +762,7 @@ async function animateFeature(feature, bet = state.bet) {
       const spinTier = tierFor(spin.win / bet);
       showWin({
         amount: asAmount(spin.win), tier: spinTier, unit,
-        quiet: true, sub: t('feature.sub', { n: i + 1, total }),
+        quiet: true, sub: t('feature.sub', { n: i + 1, total: totalSoFar(i) }),
       });
       const hold = spinTier === 'legendary' ? 2400
         : spinTier === 'mega' ? 2050
@@ -761,7 +772,7 @@ async function animateFeature(feature, bet = state.bet) {
     } else {
       showWin({
         zero: true, tier: 'nice', unit, quiet: true,
-        sub: t('feature.sub', { n: i + 1, total }),
+        sub: t('feature.sub', { n: i + 1, total: totalSoFar(i) }),
       });
       await waitFeaturePause(reduceMotion ? 180 : 800);
     }
@@ -778,7 +789,7 @@ async function animateFeature(feature, bet = state.bet) {
   featureDoneSound();
   showWin({
     amount: asAmount(running), tier: tierFor(running / bet), unit, quiet: true,
-    sub: t('feature.summary', { total, mult: feature.multiplier })
+    sub: t('feature.summary', { total: resolved, mult: feature.multiplier })
       + (feature.retriggers
         ? ` · ${t(feature.retriggers === 1 ? 'feature.retriggerOne' : 'feature.retriggerMany', { n: feature.retriggers })}`
         : ''),
@@ -1259,6 +1270,132 @@ async function playRound() {
   state.busy = false;
   setBusy(false);
   tutorialAfterSpin(totalWin > 0);
+}
+
+// ---------------------------------------------------------------- buy bonus
+
+/**
+ * The confirmation sheet.
+ *
+ * A bonus buy is the one moment where a slot asks for a large sum in a single
+ * tap, so it gets the opposite treatment: the price, what is inside the round
+ * and its average return are all on screen before anything is charged.
+ */
+function openBuyBonus() {
+  if (state.busy || state.mode === 'run') return;
+  // A purchase is a decision, not a continuation. Auto must not keep spending
+  // behind the sheet while the player is reading the price.
+  if (state.autoRunning) stopAuto();
+  const price = buyPrice(state.bet);
+  const expected = Math.round(price * THEORY.buyBonus.rtp);
+  const short = state.balance < price;
+  modal.innerHTML = `
+    <h3>${t('buy.title')}</h3>
+    <div class="buy-sheet">
+      <div class="buy-row"><span>${t('buy.price')}</span><b>${fmt(price)} ${t('win.unit.tokens')}</b></div>
+      <div class="buy-row"><span>${t('buy.round')}</span><b>${t('buy.roundValue', {
+        count: FREE_SPINS.count, mult: FREE_SPINS.multiplier,
+      })}</b></div>
+      <div class="buy-row"><span>${t('buy.average')}</span><b>${fmt(expected)} ${t('win.unit.tokens')}</b></div>
+      <p class="buy-note">${t('buy.note', { rtp: (THEORY.buyBonus.rtp * 100).toFixed(2) })}</p>
+      ${short ? `<p class="buy-short">${t('buy.insufficient', {
+        price: fmt(price), balance: fmt(Math.floor(state.balance)),
+      })}</p>` : ''}
+    </div>
+    <div class="draft-foot">
+      <button class="btn-primary" id="buyConfirm" ${short ? 'disabled' : ''}>${t('buy.confirm', { price: fmt(price) })}</button>
+      <button class="btn-ghost2" id="buyCancel">${t('buy.cancel')}</button>
+    </div>`;
+  document.getElementById('buyCancel').addEventListener('click', () => {
+    overlay.classList.add('hidden');
+    updateControls();
+  });
+  document.getElementById('buyConfirm').addEventListener('click', () => {
+    overlay.classList.add('hidden');
+    updateControls();
+    void buyFeatureRound();
+  });
+  overlay.classList.remove('hidden');
+  updateControls();
+}
+
+/**
+ * Charge for the round, then play it through the same room a triggered feature
+ * uses. Nothing is re-rolled or upgraded: `game.buyFeature` resolves the round
+ * with the feature's own code and reports its price, which is why the sheet can
+ * promise a number the maths actually honours.
+ */
+async function buyFeatureRound() {
+  if (state.busy || state.mode === 'run') return;
+  const price = buyPrice(state.bet);
+  if (state.balance < price) {
+    toast(t('buy.insufficient', {
+      price: fmt(price), balance: fmt(Math.floor(state.balance)),
+    }));
+    return;
+  }
+
+  keepCabinetInView();
+  state.busy = true;
+  setBusy(true);
+  resetBanner();
+  saidThisSpin = false;
+
+  // Charge first, credit after, so the balance on screen is never wrong by the
+  // price of the round being played.
+  state.balance -= price;
+  state.wagered += price;
+  state.sessionWagered += price;
+
+  state.nonce += 1;
+  const round = game.buyFeature(
+    rngForSpin(state.fair.serverSeed, state.fair.clientSeed, String(state.nonce)),
+    modsForRound(),
+    state.bet,
+  );
+  persistBalance();
+  updateHud();
+
+  say('feature');
+  await sleep(reduceMotion ? 140 : 480);
+  await animateFeature(round.feature, round.bet);
+
+  const win = round.totalWin;
+  state.balance += win;
+  state.won += win;
+  state.sessionWon += win;
+  state.biggest = Math.max(state.biggest, win);
+  trackDrought(win);
+
+  // A bought round counts as a win and as tokens won, but not as a spin and not
+  // as "landing a feature": the reels did not do either, and a goal that can be
+  // bought would just be a price list.
+  const events = [];
+  if (win > 0) {
+    state.winStreak += 1;
+    events.push(['wins', 1], ['bestStreak', state.winStreak], ['tokensWon', win]);
+  } else {
+    state.winStreak = 0;
+  }
+  const betMult = win / state.bet;
+  if (betMult >= 5) events.push(['bigWins', 1]);
+  if (betMult >= 20) events.push(['megaWins', 1]);
+  if (betMult >= 100) events.push(['legendaryWins', 1]);
+  if (events.length) track(events);
+
+  persistBalance();
+  updateHud();
+
+  // The net line is the honest summary: what it cost, what came back.
+  const net = win - price;
+  toast(t('buy.result', {
+    price: fmt(price),
+    win: fmt(win),
+    net: `${net < 0 ? '−' : '+'}${fmt(Math.abs(net))}`,
+  }));
+
+  state.busy = false;
+  setBusy(false);
 }
 
 /** A cold machine counts your misses out loud, but only every so often. */
@@ -2109,7 +2246,7 @@ function applyLanguage() {
   for (const el of document.querySelectorAll('[data-i18n]')) {
     el.textContent = t(el.dataset.i18n);
   }
-  if (featureHintEl) featureHintEl.textContent = t('ui.featureHint', { count: FREE_SPINS.count });
+  if (featureHintText) featureHintText.textContent = t('ui.featureHint', { count: FREE_SPINS.count });
   for (const el of document.querySelectorAll('[data-i18n-aria]')) {
     el.setAttribute('aria-label', t(el.dataset.i18nAria));
   }
@@ -2137,6 +2274,7 @@ function applyLanguage() {
     else if (state.run.draft) renderDraft();
     else if (state.run.active) openChapter();
     else if (modal.querySelector('#againBtn')) showRunOverModal();
+    else if (modal.querySelector('.buy-sheet')) openBuyBonus();
   }
   if (state.tipKind) showTip(state.tipKind);
   renderPanel();
@@ -2307,6 +2445,7 @@ function renderHelp() {
       ${helpSection('help.spin')}
       ${helpSection('help.rtp')}
       ${helpSection('help.pay', { count: FREE_SPINS.count })}
+      ${helpSection('help.buy', { rtp: (THEORY.buyBonus.rtp * 100).toFixed(2) })}
       ${helpSection('help.run')}
       ${helpSection('help.goals')}
       ${helpSection('help.odds')}
@@ -2323,7 +2462,12 @@ function openHelp() {
 
 // ---------------------------------------------------------------- wiring
 
-function setBusy(b) { state.busy = b; document.getElementById('spinBtn').disabled = b; }
+function setBusy(b) {
+  state.busy = b;
+  document.getElementById('spinBtn').disabled = b;
+  // The buy counter must not be reachable while a round already owns the machine.
+  updateControls();
+}
 
 function selectTab(name) {
   for (const t of document.querySelectorAll('.tabs button')) {
@@ -2346,6 +2490,25 @@ function updateControls() {
   // The status band already says the act and the spins left; the button only
   // needs to answer "is this costing me tokens?".
   spinSub.textContent = inRun ? t('ui.spinSub.mission') : t('ui.spinSub.free', { bet: fmt(state.bet) });
+
+  // The buy counter belongs to the floor. A Mission is scored in points and has
+  // no tokens to spend, so the offer disappears there rather than going grey.
+  const price = buyPrice(state.bet);
+  const affordable = state.balance >= price;
+  if (buyPriceEl) buyPriceEl.textContent = fmt(price);
+  if (buyBtn) {
+    // Affordability is not a reason to disable it: a dead pill explains
+    // nothing, while the sheet says how much the round costs and how much is
+    // in the balance. Only a busy machine or a Mission takes the offer away.
+    buyBtn.disabled = state.mode === 'run' || state.busy
+      || !overlay.classList.contains('hidden');
+    buyBtn.classList.toggle('short', !affordable);
+    buyBtn.title = affordable
+      ? t('buy.why')
+      : t('buy.insufficient', {
+        price: fmt(price), balance: fmt(Math.floor(state.balance)),
+      });
+  }
   // Keep the STOP control available during a running spin; it only prevents
   // the next automatic spin from starting.
   autoBtn.disabled = !overlay.classList.contains('hidden')
@@ -2473,6 +2636,7 @@ document.addEventListener('visibilitychange', () => {
 featureSkipBtn.addEventListener('click', () => { state.featureSkip = true; });
 // Tapping the gate only shortens the intro; SKIP still means "end the feature".
 featureGate.addEventListener('click', () => { gateSkip = true; });
+buyBtn.addEventListener('click', (e) => { e.stopPropagation(); openBuyBonus(); });
 
 for (const tab of document.querySelectorAll('.tabs button')) {
   tab.addEventListener('click', () => selectTab(tab.dataset.tab));

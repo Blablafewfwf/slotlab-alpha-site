@@ -118,6 +118,28 @@ export const FREE_SPINS = Object.freeze({
   maxSpins: 120,     // hard safety cap
 });
 
+/**
+ * Buying the free-spin round outright instead of waiting for the trigger.
+ *
+ * The price is not a marketing number, it is derived from the feature's own
+ * expected value. The PAR sheet puts one triggered round at 32.6528x bet
+ * (12 spins that can retrigger), so 34x bet returns 96.04% — the same game,
+ * bought in advance, never worse than the floor.
+ *
+ * Exactly 96.000% would need 34.0133x bet, which is not a whole number of
+ * tokens at any offered bet. Rather than shave the price up and quietly pay
+ * under the advertised number, the price stays a clean 34x and the buy's own
+ * RTP is computed and stated by `computeTheory().buyBonus`.
+ */
+export const BUY_BONUS = Object.freeze({
+  price: 34,         // x total bet
+});
+
+/** What one bought round costs, in tokens, at a given bet. */
+export function buyPrice(bet = DEFAULT_BET) {
+  return Math.round(bet * BUY_BONUS.price);
+}
+
 /** Bet in credits: 20 lines at 1 credit each by default. */
 export function betTotal(bet = DEFAULT_BET) {
   return bet;
