@@ -16,6 +16,8 @@ import {
   setMusicMode, setFeatureEnergy, vaultDoorSound, featureDoneSound, vaultMultiplierSound,
 } from './audio.mjs';
 import { createVoice, fillLine, CHAPTERS, chaptersFor, epilogueFor, addFragment, hasFragment } from './story.mjs';
+import { mascotSVG, EYE_COLORS, DEFAULT_EYES } from './mascot.mjs';
+import { SHOP_KEY, SHOP_ITEMS, parseShop, buyItem, equipItem } from './shop.mjs';
 import { missionEventForSpin, applyMissionEvent } from './mission-events.mjs';
 import { scoreBreakdown, sparkFor, tagFor } from './mission-score.mjs';
 import {
@@ -108,6 +110,7 @@ function nearestBet(value) {
 const state = {
   balance: Number(localStorage.getItem('slotlab.balance') ?? 1000),
   bet: nearestBet(Number(localStorage.getItem('slotlab.bet') ?? DEFAULT_BET)),
+  shop: parseShop(localStorage.getItem(SHOP_KEY)),
   spins: 0,
   wagered: 0,
   won: 0,
@@ -192,7 +195,29 @@ function maybeSay(context, chance = 0.5) {
 }
 
 function voiceLine(context, vars) {
-  return `<div class="voice-line"><span class="unit-face" aria-hidden="true"><img src="assets/unit7-face.webp" alt="" decoding="async" draggable="false"></span><span class="voice-quote"><small>UNIT 7</small>${fillLine(voice(context), vars)}</span></div>`;
+  return `<div class="voice-line"><span class="unit-face" aria-hidden="true">${mascotSVG({ eyes: state.shop.equipped })}</span><span class="voice-quote"><small>UNIT 7</small>${fillLine(voice(context), vars)}</span></div>`;
+}
+
+const unitFace = document.getElementById('unitFace');
+
+/** Paint Unit 7 with the eyes that are equipped right now. */
+function renderUnitFace() {
+  if (unitFace) unitFace.innerHTML = mascotSVG({ eyes: state.shop.equipped });
+}
+
+let faceMoodTimer = 0;
+/** A short reaction on the voice-bar face. It never blocks anything. */
+function faceMood(mood, ms = 1800) {
+  if (!unitFace) return;
+  unitFace.classList.remove('mood-win', 'mood-sulk');
+  if (mood) unitFace.classList.add(`mood-${mood}`);
+  window.clearTimeout(faceMoodTimer);
+  faceMoodTimer = window.setTimeout(() => unitFace.classList.remove('mood-win', 'mood-sulk'), ms);
+}
+
+/** The shop and the balance must be written together, or a reload could keep one and lose the other. */
+function persistShop() {
+  try { localStorage.setItem(SHOP_KEY, JSON.stringify(state.shop)); } catch { /* ignore */ }
 }
 
 /**
@@ -408,6 +433,7 @@ function showWin({ amount, tier, unit, silent = false, quiet = false, sub = '', 
   }
 
   if (!silent && !zero) tierSound(tier);
+  if (!zero && (tier === 'big' || tier === 'mega' || tier === 'legendary')) faceMood('win', 2000);
   if (!quiet && !zero && tier !== 'nice') { shake(tier); celebrate(tier); }
 }
 
@@ -1817,6 +1843,22 @@ function renderGoals() {
     </div>`;
   }).join('');
 
+  const shopCards = Object.keys(EYE_COLORS).map((id) => {
+    const def = EYE_COLORS[id];
+    const owned = state.shop.owned.includes(id);
+    const equipped = state.shop.equipped === id;
+    const action = equipped
+      ? ''
+      : owned
+        ? `<button class="shop-act" data-shop-equip="${id}">${t('shop.equip')}</button>`
+        : `<button class="shop-act buy" data-shop-buy="${id}"${state.balance < def.price ? ' disabled' : ''}>${t('shop.buy', { price: fmt(def.price) })}</button>`;
+    return `<div class="shop-item${equipped ? ' equipped' : owned ? ' owned' : ''}">
+      <span class="shop-swatch" style="background:${def.fill}" aria-hidden="true"></span>
+      <span class="shop-body"><b>${t(def.i18n)}</b><em>${equipped ? t('shop.equipped') : owned ? t('shop.owned') : t('shop.locked')}</em></span>
+      ${action}
+    </div>`;
+  }).join('');
+
   panel.innerHTML = `
     <h3>${t('goals.title')}</h3>
     <div class="daily">
@@ -1836,6 +1878,11 @@ function renderGoals() {
       ${recent.length ? `<div class="dim">${t('goals.completed')} ${recent.join(' · ')}</div>` : ''}
     </details>
     <details class="mission-details goals-group">
+      <summary>${t('shop.title')}</summary>
+      <div class="dim">${t('shop.lede')}</div>
+      <div class="shop-grid">${shopCards}</div>
+    </details>
+    <details class="mission-details goals-group">
       <summary>${t('goals.achievements', { n: unlockedCount(p), total: ACHIEVEMENTS.length })}</summary>
       <div class="ach-grid">${badges}</div>
     </details>
@@ -1853,6 +1900,40 @@ function renderGoals() {
       </div>
     </details>
     <div class="dim">${t('goals.footer')}</div>`;
+}
+
+// ---------------------------------------------------------------- shop
+
+/**
+ * Cosmetics are paid from the same token balance as a spin, and the shop and
+ * the balance are saved together. Nothing here can reach the maths: the stock
+ * is an eye colour.
+ */
+function shopBuy(id) {
+  const result = buyItem(state.shop, id, state.balance);
+  if (!result.ok) {
+    if (result.reason === 'funds') toast(t('shop.noFunds'));
+    return;
+  }
+  state.shop = result.shop;
+  state.balance = result.balance;
+  persistShop();
+  persistBalance();
+  renderUnitFace();
+  updateHud();
+  upgradeSound('core');
+  toast(t('shop.bought', { name: t(EYE_COLORS[id].i18n) }));
+  renderGoals();
+}
+
+function shopEquip(id) {
+  const next = equipItem(state.shop, id);
+  if (next === state.shop) return;
+  state.shop = next;
+  persistShop();
+  renderUnitFace();
+  upgradeSound('core');
+  renderGoals();
 }
 
 function renderFair(target = panel) {
@@ -2145,7 +2226,7 @@ function endRun(won) {
   const abandoned = Boolean(run.abandoned);
   if (!abandoned) {
     if (won) runCompleteSound();
-    else actFailSound();
+    else { actFailSound(); faceMood('sulk', 2600); }
   }
   if (state.savedRun?.run?.seed === run.seed) persistRunSave(null);
 
@@ -2716,10 +2797,13 @@ panel.addEventListener('click', (e) => {
   if (e.target.closest('#discardSaveBtn')) { discardSavedRun(); return; }
   if (e.target.closest('#abandonRunBtn')) { abandonRun(); return; }
   if (e.target.closest('#refillBtn')) { refillTokens(); return; }
-  if (e.target.closest('#visitBtn')) { claimVisit(); }
+  if (e.target.closest('#visitBtn')) { claimVisit(); return; }
+  if (e.target.closest('[data-shop-buy]')) { shopBuy(e.target.closest('[data-shop-buy]').dataset.shopBuy); return; }
+  if (e.target.closest('[data-shop-equip]')) { shopEquip(e.target.closest('[data-shop-equip]').dataset.shopEquip); }
 });
 
 renderPanel();
+renderUnitFace();
 updateHud();
 say('boot');
 bootProgress();

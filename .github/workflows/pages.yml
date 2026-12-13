@@ -3,6 +3,9 @@ name: Deploy to Pages
 # The legacy "build from branch" Pages builder started failing on this repo with
 # a bare "Page build failed". This workflow does the same job explicitly: take
 # the static files that are already in the repo and publish them.
+#
+# tools/deploy-pages.mjs copies this file into the deploy repo on every publish,
+# because that repo is mirrored from the built site and would otherwise lose it.
 
 on:
   push:

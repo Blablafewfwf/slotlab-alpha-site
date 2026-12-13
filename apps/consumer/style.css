@@ -522,8 +522,86 @@ body.feature-room .feature-hint { opacity: 0.28; }
   justify-content: center;
   vertical-align: middle;
 }
-.unit-face img { display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 2px 6px rgba(0,0,0,.4)); }
-.voice.speaking .unit-face img { filter: drop-shadow(0 0 8px rgba(255,215,106,.6)); }
+.unit-face svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 2px 6px rgba(0,0,0,.4)); }
+.voice.speaking .unit-face svg { filter: drop-shadow(0 0 8px rgba(255,215,106,.55)); }
+
+/* Unit 7's small motions in the voice bar. The state is one class. */
+.unit-face .u7 * { transform-box: view-box; }
+.unit-face .u7-body { transform-origin: 60px 100px; animation: u7-idle 4.2s ease-in-out infinite; }
+.unit-face .u7-flame { transform-origin: 60px 100px; animation: u7-flick 2.6s ease-in-out infinite; }
+.unit-face .u7-lick-l { transform-origin: 38px 62px; animation: u7-lick 2.6s ease-in-out infinite; }
+.unit-face .u7-lick-r { transform-origin: 82px 62px; animation: u7-lick 3.3s ease-in-out infinite reverse; }
+.unit-face .u7-ring { transform-origin: 60px 76px; animation: u7-orbit 30s linear infinite; }
+.unit-face .u7-gem { transform-origin: 60px 31px; animation: u7-gem 3.2s ease-in-out infinite; }
+.unit-face .u7-eyes-happy, .unit-face .u7-eyes-sad { opacity: 0; transition: opacity .12s; }
+.unit-face .u7-iris { transition: fill .3s ease; }
+.voice.speaking .unit-face .u7-mouth { animation: u7-talk .3s ease-in-out infinite alternate; }
+.unit-face.mood-win .u7-eyes { opacity: 0; }
+.unit-face.mood-win .u7-eyes-happy { opacity: 1; }
+.unit-face.mood-win .u7-body { animation: u7-hop .7s ease-out 2; }
+.unit-face.mood-sulk .u7-eyes { opacity: 0; }
+.unit-face.mood-sulk .u7-eyes-sad { opacity: 1; }
+.unit-face.mood-sulk .u7-body { animation: u7-droop 2.6s ease-in-out infinite; filter: saturate(.5) brightness(.75); }
+.unit-face.mood-sulk .u7-mouth { transform: scaleY(-.7); transform-origin: 60px 67px; }
+@keyframes u7-idle {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  50% { transform: translateY(-1.5px) scale(1.015, 1.03); }
+}
+@keyframes u7-flick {
+  0%, 100% { transform: scale(1, 1) skewX(0deg); }
+  35% { transform: scale(.99, 1.015) skewX(-1.4deg); }
+  70% { transform: scale(1.012, .99) skewX(1.2deg); }
+}
+@keyframes u7-lick {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  50% { transform: rotate(-5deg) scale(1.05); }
+}
+@keyframes u7-orbit { to { transform: rotate(360deg); } }
+@keyframes u7-gem {
+  0%, 100% { opacity: .78; transform: scale(.95); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
+@keyframes u7-talk { from { transform: scaleY(.35); } to { transform: scaleY(2.2); } }
+@keyframes u7-hop {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  30% { transform: translateY(-10px) scale(.96, 1.05); }
+  55% { transform: translateY(0) scale(1.06, .93); }
+  75% { transform: translateY(-4px) scale(1, .99); }
+}
+@keyframes u7-droop {
+  0%, 100% { transform: translateY(3px) scale(1.04, .93); }
+  50% { transform: translateY(4px) scale(1.05, .92); }
+}
+
+/* --- vault shop --- */
+.shop-grid { display: grid; gap: 8px; margin-top: 10px; }
+.shop-item {
+  display: flex; align-items: center; gap: 10px; padding: 9px 11px;
+  border-radius: 11px; border: 1px solid rgba(255,255,255,.07);
+  background: rgba(255,255,255,.02);
+}
+.shop-item.owned { border-color: rgba(63,230,200,.18); }
+.shop-item.equipped { border-color: rgba(240,196,106,.4); background: rgba(240,196,106,.05); }
+.shop-swatch {
+  width: 22px; height: 22px; border-radius: 50%; flex: 0 0 auto;
+  box-shadow: inset 0 0 0 2px rgba(0,0,0,.35), 0 0 10px rgba(255,255,255,.12);
+}
+.shop-body { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.shop-body b { font-size: 12.5px; }
+.shop-body em {
+  font-style: normal; font-size: 10px; letter-spacing: .6px;
+  text-transform: uppercase; color: var(--muted);
+}
+.shop-act {
+  flex: 0 0 auto; font: inherit; font-size: 11.5px; font-weight: 800;
+  color: #0b0b10; background: linear-gradient(180deg, #ffe9a8, #e0b25c);
+  border: 0; border-radius: 8px; padding: 7px 10px; cursor: pointer;
+}
+.shop-act:disabled { opacity: .4; cursor: not-allowed; }
+.shop-act:not(.buy) { background: #1d2a2a; color: #bff7ec; border: 1px solid rgba(63,230,200,.35); }
+@media (prefers-reduced-motion: reduce) {
+  .unit-face .u7 * { animation: none !important; }
+}
 .voice-line .unit-face { width: 30px; height: 30px; flex-basis: 30px; }
 .voice-quote { min-width: 0; }
 .voice-quote small { display: block; margin-bottom: 2px; color: var(--gold); font-size: 11px; font-weight: 900; letter-spacing: 1px; }

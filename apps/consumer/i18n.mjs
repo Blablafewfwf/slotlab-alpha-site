@@ -349,6 +349,19 @@ const EN = Object.freeze({
   'buy.insufficient': 'A bought round costs {price} tokens. You have {balance}.',
   'buy.notInMission': 'The vault is shut during a Mission. Buy once you are back on the floor.',
   'buy.result': 'paid {price} · won {win} · net {net}',
+  'shop.title': 'Vault Shop',
+  'shop.lede': 'Cosmetics for Unit 7, paid with tokens you earned. Nothing here can change a spin.',
+  'shop.equip': 'Equip',
+  'shop.equipped': 'Equipped',
+  'shop.owned': 'Owned',
+  'shop.locked': 'Not owned',
+  'shop.buy': 'Buy · {price}',
+  'shop.noFunds': 'Not enough tokens.',
+  'shop.bought': '{name} equipped.',
+  'shop.eye.teal': 'Teal eyes',
+  'shop.eye.ice': 'Ice eyes',
+  'shop.eye.violet': 'Violet eyes',
+  'shop.eye.amber': 'Amber eyes',
 });
 
 const EL = Object.freeze({
@@ -685,6 +698,19 @@ const EL = Object.freeze({
   'buy.insufficient': 'Ένας αγορασμένος γύρος κοστίζει {price} μάρκες. Έχεις {balance}.',
   'buy.notInMission': 'Το θησαυροφυλάκειο είναι κλειστό στην Αποστολή. Αγόρασε όταν επιστρέψεις στο πάτωμα.',
   'buy.result': 'πλήρωσες {price} · κέρδισες {win} · καθαρό {net}',
+  'shop.title': 'Κατάστημα θησαυροφυλακείου',
+  'shop.lede': 'Καλλωπισμός για τη Μονάδα 7, με μάρκες που κέρδισες. Τίποτα εδώ δεν αλλάζει μια περιστροφή.',
+  'shop.equip': 'Ενεργοποίησε',
+  'shop.equipped': 'Ενεργό',
+  'shop.owned': 'Δικό σου',
+  'shop.locked': 'Δεν το έχεις',
+  'shop.buy': 'Αγόρασε · {price}',
+  'shop.noFunds': 'Δεν έχεις αρκετές μάρκες.',
+  'shop.bought': 'Το {name} είναι ενεργό.',
+  'shop.eye.teal': 'Τιρκουάζ μάτια',
+  'shop.eye.ice': 'Παγωμένα μάτια',
+  'shop.eye.violet': 'Βιολετί μάτια',
+  'shop.eye.amber': 'Κεχριμπαρένια μάτια',
 });
 
 export const MESSAGES = Object.freeze({ en: EN, el: EL });
