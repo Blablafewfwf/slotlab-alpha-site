@@ -1,0 +1,30 @@
+﻿Copyright (c) 2026 Slot Lab (GitHub: Blablafewfwf). All rights reserved.
+
+SLOT LAB - DEMONSTRATION LICENCE
+
+This repository contains a playable demonstration build of the Slot Lab game.
+
+You are welcome to:
+
+  - play the game at its published URL;
+  - view this repository and read the code for personal evaluation, learning
+    and security review;
+  - link to the published game from your own site.
+
+You may NOT, without prior written permission from the copyright holder:
+
+  - copy, publish, redistribute or host this code, or any substantial part of it;
+  - modify it and publish or distribute the modified version;
+  - use it, or any part of it (including the maths engine, the paytable
+    configuration, the provably-fair implementation or the art assets) in
+    another product, commercial or non-commercial;
+  - sublicense it, sell it, or include it in a template, bundle or dataset;
+  - use the Slot Lab name, logo or art as your own.
+
+This is a demonstration of a token-only game. It handles no real money, no
+payments and no player accounts.
+
+No warranty of any kind is given. The software is provided "as is", without
+warranty of merchantability, fitness for a particular purpose or non-infringement.
+
+For licensing, custom builds or commercial use, contact the copyright holder.
