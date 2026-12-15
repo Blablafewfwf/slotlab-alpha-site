@@ -159,9 +159,12 @@ const EN = Object.freeze({
   'fair.note':
     'Spin N uses HMAC-SHA256(serverSeed, clientSeed + ":" + N). The nonce starts at 0 and increments every round.',
   'fair.rotate': 'Rotate seeds',
+  'fair.tokenNote': 'Tokens are not money. You cannot buy them, sell them or cash them out. Run out and the refill gives you 1,000 more.',
 
   'run.title': 'Run',
-  'run.intro': 'Beat each act target in 15 spins. Clear an act to choose an upgrade and earn free tokens.',
+  'run.jobTag': 'Your job',
+  'run.intro': 'Reach the score target in 15 spins. No tokens are taken.',
+  'run.why': 'Clear an act for tokens and a card. Cards lift the score only — payouts and RTP never change.',
   'run.rulesSummary': 'How Run works',
   'run.rules': 'No tokens are wagered. Each act gives you 15 spins to reach its score target. Clear it to choose one permanent upgrade and earn tokens. A Vault Event may multiply Mission Score, never token payouts. Clear all four for a 1,000-token bonus.',
   'run.storySummary': 'Unit 7’s log · {got} / {total} recovered',
@@ -180,6 +183,7 @@ const EN = Object.freeze({
   'run.saveResumeNote': 'This checkpoint is one-use. Continuing consumes it; you may pay to save again at any act start.',
   'run.stageReward': '+{reward} tokens',
   'run.stageNumber': 'Act {n}',
+  'run.actGoal': 'Reach {target} in 15 spins for +{reward} tokens.',
   'run.free': 'Free challenge · no bet is taken. Clearing acts earns tokens.',
   'run.best': 'Best mission:',
   'run.bestWon': 'cleared all four acts',
@@ -282,6 +286,9 @@ const EN = Object.freeze({
   'goals.missions': 'Missions',
   'goals.missionsNote':
     'Three at a time. They never expire, and they only track what the maths really did.',
+  'goals.valueTitle': 'What your tokens buy',
+  'goals.valueSpins': '{n} spins at {bet}',
+  'goals.valueNote': 'No top-up, no cash-out, no card.',
   'goals.completed': 'Completed:',
   'goals.achievements': 'Achievements · {n} / {total}',
   'goals.lifetime': 'Lifetime',
@@ -506,9 +513,12 @@ const EL = Object.freeze({
   'fair.note':
     'Η περιστροφή N χρησιμοποιεί HMAC-SHA256(serverSeed, clientSeed + ":" + N). Το nonce ξεκινά από 0 και αυξάνεται σε κάθε γύρο.',
   'fair.rotate': 'Αλλαγή seed',
+  'fair.tokenNote': 'Οι μάρκες δεν είναι χρήματα. Δεν μπορείς να τις αγοράσεις, να τις πουλήσεις ή να τις εξαργυρώσεις. Αν τελειώσουν, ο ανεφοδιασμός δίνει άλλες 1.000.',
 
   'run.title': 'Αποστολή',
-  'run.intro': 'Πέτυχε τον στόχο κάθε πράξης μέσα σε 15 περιστροφές. Πέρνα την πράξη, διάλεξε αναβάθμιση και κέρδισε δωρεάν μάρκες.',
+  'run.jobTag': 'Ο στόχος σου',
+  'run.intro': 'Φτάσε τον στόχο σκορ σε 15 περιστροφές. Δεν χάνεις μάρκες.',
+  'run.why': 'Μια πράξη δίνει μάρκες και κάρτα. Οι κάρτες ανεβάζουν μόνο το σκορ — οι πληρωμές μένουν ίδιες.',
   'run.rulesSummary': 'Πώς λειτουργεί η Αποστολή',
   'run.rules': 'Δεν ποντάρεις μάρκες. Έχεις 15 περιστροφές ανά πράξη. Πέρνα τον στόχο για αναβάθμιση και μάρκες. Ένα τυχαίο γεγονός πολλαπλασιάζει μόνο το σκορ Αποστολής, ποτέ τις πληρωμές. Πέρνα 4 πράξεις για μπόνους 1.000 μαρκών.',
   'run.storySummary': 'Αρχείο της Μονάδας 7 · {got} / {total} ανακτημένα',
@@ -527,6 +537,7 @@ const EL = Object.freeze({
   'run.saveResumeNote': 'Το σημείο χρησιμοποιείται μία φορά. Η συνέχιση το καταναλώνει· μπορείς να πληρώσεις για νέα αποθήκευση στην αρχή οποιασδήποτε πράξης.',
   'run.stageReward': '+{reward} μάρκες',
   'run.stageNumber': 'Πράξη {n}',
+  'run.actGoal': 'Φτάσε {target} σε 15 περιστροφές για +{reward} μάρκες.',
   'run.free': 'Δωρεάν πρόκληση · δεν αφαιρούνται μάρκες. Οι πράξεις που περνάς πληρώνουν μάρκες.',
   'run.best': 'Καλύτερη Αποστολή:',
   'run.bestWon': 'και οι τέσσερις πράξεις ολοκληρώθηκαν',
@@ -631,6 +642,9 @@ const EL = Object.freeze({
   'goals.missions': 'Αποστολές',
   'goals.missionsNote':
     'Τρεις κάθε φορά. Δεν λήγουν ποτέ και καταγράφουν μόνο ό,τι έκαναν πραγματικά τα μαθηματικά.',
+  'goals.valueTitle': 'Τι αγοράζουν οι μάρκες σου',
+  'goals.valueSpins': '{n} περιστροφές με {bet}',
+  'goals.valueNote': 'Χωρίς αγορές, χωρίς εξαργύρωση, χωρίς κάρτα.',
   'goals.completed': 'Ολοκληρώθηκαν:',
   'goals.achievements': 'Διακρίσεις · {n} / {total}',
   'goals.lifetime': 'Συνολικά',

@@ -1683,7 +1683,8 @@ function renderRunIdle() {
       <span>UNIT 7</span>
       <h3>${t('run.title')}</h3>
     </div>
-    <div class="mission-lead">${t('run.intro')}</div>
+    <div class="mission-job"><b>${t('run.jobTag')}</b> <span>${t('run.intro')}</span></div>
+    <div class="mission-lead">${t('run.why')}</div>
     ${stageTrack()}
     ${bestLine}
     ${savedRunCard()}
@@ -1703,8 +1704,9 @@ function renderRunIdle() {
 /**
  * The Mission panel is the machine's workshop, not a second scoreboard. The
  * status band above the cabinet already carries the act, target, score and
- * spins, so nothing here repeats it: only what you own, and the details you
- * deliberately open.
+ * spins, so nothing here repeats it except the one number the band leaves out:
+ * the token reward for clearing the act. Everything else is what you own, and
+ * the details you deliberately open.
  */
 function renderRunActive() {
   const build = state.run.build;
@@ -1713,6 +1715,7 @@ function renderRunActive() {
   const delta = stats.delta * 100;
 
   panel.innerHTML = `
+    <div class="act-goal">${t('run.actGoal', { target: `<b>${currentStage().target}x</b>`, reward: `<b>${fmt(currentStage().reward)}</b>` })}</div>
     <div class="machine-head">
       <h4>${t('run.yourMachine')}</h4>
       <span class="machine-yield">${t('run.yieldShort', { n: yieldPer.toFixed(2) })}</span>
@@ -1859,6 +1862,22 @@ function renderGoals() {
     </div>`;
   }).join('');
 
+  // The honest answer to "what is a token worth": the balance in spins, at the
+  // bottom and top of the bet ladder. No euro figure, because there is no money.
+  // Rungs the balance cannot afford are left out rather than shown as 0.
+  const bal = Math.max(0, Math.floor(state.balance));
+  const lowBet = BET_PRESETS[0] ?? DEFAULT_BET;
+  const highBet = BET_PRESETS[BET_PRESETS.length - 1] ?? lowBet;
+  const rungs = [lowBet, highBet].filter((bet, i, all) => all.indexOf(bet) === i && bal >= bet);
+  const valueRows = rungs.length
+    ? rungs.map((bet) => `<span>${t('goals.valueSpins', { n: fmt(Math.floor(bal / bet)), bet: fmt(bet) })}</span>`).join('')
+    : `<span>${t('lab.refill')}</span>`;
+  const valueCard = `<div class="value-strip">
+    <div class="value-head">${t('goals.valueTitle')}</div>
+    <div class="value-rows">${valueRows}</div>
+    <div class="dim">${t('goals.valueNote')}</div>
+  </div>`;
+
   panel.innerHTML = `
     <h3>${t('goals.title')}</h3>
     <div class="daily">
@@ -1871,6 +1890,7 @@ function renderGoals() {
         ${loggedToday ? '' : `<button class="btn-ghost2" id="visitBtn">${t('goals.logVisit')}</button>`}
       </div>
     </div>
+    ${valueCard}
     <details class="mission-details goals-group" open>
       <summary>${t('goals.missions')}<em>${missionsDone} / ${p.missions.length}</em></summary>
       <div class="dim">${t('goals.missionsNote')}</div>
@@ -1943,6 +1963,7 @@ function renderFair(target = panel) {
     <div>${t('fair.clientSeed')} <code>${c.clientSeed}</code></div>
     <div>${t('fair.serverSeed')} <code>${c.serverSeed}</code></div>
     <div class="dim">${t('fair.note')}</div>
+    <div class="dim">${t('fair.tokenNote')}</div>
     <button class="btn-ghost2" id="fairRotate" style="margin-top:10px">${t('fair.rotate')}</button>`;
   document.getElementById('fairRotate').onclick = () => {
     state.fair.serverSeed = randomSeedHex(32);
