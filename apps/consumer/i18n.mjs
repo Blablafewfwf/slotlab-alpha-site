@@ -139,6 +139,8 @@ const EN = Object.freeze({
   'pay.five': '5 of a kind',
   'pay.four': '4 of a kind',
   'pay.three': '3 of a kind',
+  'pay.perLine':
+    'Line wins are paid per line: your bet is split across 20 lines, so at the 20-token bet the table is exact. At a higher bet, multiply by bet ÷ 20.',
   'pay.scatter':
     '3+ gold-star SCATTERs anywhere unlock {count} free spins · retrigger +{retrigger}, ×{mult} · SCATTER pays {a}x / {b}x / {c}x bet',
 
@@ -494,6 +496,8 @@ const EL = Object.freeze({
   'pay.five': '5 ίδια',
   'pay.four': '4 ίδια',
   'pay.three': '3 ίδια',
+  'pay.perLine':
+    'Τα κέρδη γραμμής πληρώνονται ανά γραμμή: το ποντάρισμα μοιράζεται σε 20 γραμμές, άρα με 20 μάρκες ο πίνακας είναι ακριβής. Με μεγαλύτερο ποντάρισμα πολλαπλασίασε επί ποντάρισμα ÷ 20.',
   'pay.scatter':
     '3+ χρυσά αστέρια SCATTER οπουδήποτε δίνουν {count} δωρεάν περιστροφές · επιπλέον +{retrigger}, ×{mult} · πληρωμή SCATTER: {a}x / {b}x / {c}x ποντάρισμα',
 

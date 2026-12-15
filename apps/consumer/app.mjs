@@ -1603,10 +1603,10 @@ function renderPlay() {
     <h3>${t('play.title')}</h3>
     <div class="dim">${t('play.intro', { bet: fmt(state.bet) })}</div>
     <div class="lab-stats">
-      <div class="lab-stat"><div class="v">${fmt(state.sessionSpins)}</div><div class="k">${t('play.spins')}</div></div>
-      <div class="lab-stat"><div class="v">${(rtp * 100).toFixed(2)}%</div><div class="k">${t('play.return')}</div></div>
-      <div class="lab-stat"><div class="v">${fmt(Math.max(0, state.biggest))}</div><div class="k">${t('play.biggest')}</div></div>
-      <div class="lab-stat"><div class="v">${fmt(Math.floor(state.balance))}</div><div class="k">${t('play.balance')}</div></div>
+      <div class="lab-stat"><div class="v" id="stSpins">${fmt(state.sessionSpins)}</div><div class="k">${t('play.spins')}</div></div>
+      <div class="lab-stat"><div class="v" id="stReturn">${(rtp * 100).toFixed(2)}%</div><div class="k">${t('play.return')}</div></div>
+      <div class="lab-stat"><div class="v" id="stBiggest">${fmt(Math.max(0, state.biggest))}</div><div class="k">${t('play.biggest')}</div></div>
+      <div class="lab-stat"><div class="v" id="stBalance">${fmt(Math.floor(state.balance))}</div><div class="k">${t('play.balance')}</div></div>
     </div>
     <div class="dim">${t('play.info')}</div>
     <div class="run-actions">
@@ -1644,6 +1644,7 @@ function renderPaytable(target = panel) {
       <thead><tr><th>${t('pay.symbol')}</th><th>${t('pay.five')}</th><th>${t('pay.four')}</th><th>${t('pay.three')}</th></tr></thead>
       <tbody>${rows.join('')}</tbody>
     </table></div>
+    <div class="dim" style="margin-top:8px">${t('pay.perLine')}</div>
     <div class="dim" style="margin-top:8px">
       ${t('pay.scatter', {
         a: SCATTER_PAYS[3], b: SCATTER_PAYS[4], c: SCATTER_PAYS[5],
@@ -1657,9 +1658,9 @@ function renderLab(target = panel) {
   target.innerHTML = `
     <div class="lab-stats">
       <div class="lab-stat"><div class="v">${(THEORY.rtp * 100).toFixed(2)}%</div><div class="k">${t('lab.theoretical')}</div></div>
-      <div class="lab-stat"><div class="v">${(rtp * 100).toFixed(2)}%</div><div class="k">${t('lab.session')}</div></div>
-      <div class="lab-stat"><div class="v">${state.sessionSpins}</div><div class="k">${t('lab.spins')}</div></div>
-      <div class="lab-stat"><div class="v">${fmt(Math.max(0, state.biggest))}</div><div class="k">${t('play.biggest')}</div></div>
+      <div class="lab-stat"><div class="v" id="stLabSession">${(rtp * 100).toFixed(2)}%</div><div class="k">${t('lab.session')}</div></div>
+      <div class="lab-stat"><div class="v" id="stLabSpins">${state.sessionSpins}</div><div class="k">${t('lab.spins')}</div></div>
+      <div class="lab-stat"><div class="v" id="stLabBiggest">${fmt(Math.max(0, state.biggest))}</div><div class="k">${t('play.biggest')}</div></div>
     </div>
     <div class="lab-rtp-explain">${t('lab.rtpExplain', { rtp: (THEORY.rtp * 100).toFixed(2) })}</div>
     <div class="dim">
@@ -2824,8 +2825,32 @@ for (const tab of document.querySelectorAll('.tabs button')) {
   tab.addEventListener('click', () => selectTab(tab.dataset.tab));
 }
 
+/**
+ * Keep the stat boxes that are already on screen current, without redrawing
+ * the panel. The Play tab and the odds card used to refresh only when you
+ * switched tabs and came back, so a session of spins read 0 / 0.00% until
+ * you left. This runs on the same tick as the balance meter.
+ */
+function refreshStats() {
+  const set = (id, text) => {
+    const el = document.getElementById(id);
+    if (el && el.textContent !== text) el.textContent = text;
+  };
+  const rtp = state.sessionWagered > 0 ? state.sessionWon / state.sessionWagered : 0;
+  const ret = `${(rtp * 100).toFixed(2)}%`;
+  const biggest = fmt(Math.max(0, state.biggest));
+  set('stSpins', fmt(state.sessionSpins));
+  set('stReturn', ret);
+  set('stBiggest', biggest);
+  set('stBalance', fmt(Math.floor(state.balance)));
+  set('stLabSession', ret);
+  set('stLabSpins', String(state.sessionSpins));
+  set('stLabBiggest', biggest);
+}
+
 setInterval(() => {
   updateControls();
+  refreshStats();
   document.getElementById('balance').textContent = fmt(Math.floor(state.balance));
   const badge = state.mode === 'run' && state.run.active
     ? `${(runStats(state.run.build).rtp * 100).toFixed(2)}% RTP`

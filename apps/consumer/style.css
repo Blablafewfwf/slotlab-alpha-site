@@ -153,6 +153,10 @@ body {
 .bet-select:active { transform: scale(.98); }
 .bet-select:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
 
+/* Seed hashes are 64 characters with no spaces. Let them wrap inside the
+   fairness card instead of pushing a 320 px phone sideways. */
+#panel code { overflow-wrap: anywhere; word-break: break-all; }
+
 /* --- cabinet --- */
 .cabinet {
   scroll-margin-top: 60px;
