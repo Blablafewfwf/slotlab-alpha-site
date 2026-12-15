@@ -148,7 +148,9 @@ body {
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
+  transition: border-color .12s ease, background .12s ease, transform .12s ease;
 }
+.bet-select:active { transform: scale(.98); }
 .bet-select:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
 
 /* --- cabinet --- */
@@ -525,6 +527,23 @@ body.feature-room .feature-hint { opacity: 0.28; }
 .unit-face svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 2px 6px rgba(0,0,0,.4)); }
 .voice.speaking .unit-face svg { filter: drop-shadow(0 0 8px rgba(255,215,106,.55)); }
 
+.unit-face.mood-spin .u7-body { animation: u7-lean .8s ease-in-out infinite; }
+.unit-face.mood-spin .u7-look { animation: u7-glance .8s ease-in-out infinite; }
+@keyframes u7-lean {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(1.5px) rotate(-2deg); }
+}
+@keyframes u7-glance {
+  0%, 100% { transform: translateX(-1px); }
+  50% { transform: translateX(1px); }
+}
+/* The press you can feel: the machine takes the input. */
+.cabinet.kick { animation: cabinetKick .22s ease-out; }
+@keyframes cabinetKick {
+  0% { transform: translateY(0); }
+  35% { transform: translateY(2px) scale(.998); }
+  100% { transform: translateY(0); }
+}
 /* Unit 7's small motions in the voice bar. The state is one class. */
 .unit-face .u7 * { transform-box: view-box; }
 .unit-face .u7-body { transform-origin: 60px 100px; animation: u7-idle 4.2s ease-in-out infinite; }
@@ -571,6 +590,22 @@ body.feature-room .feature-hint { opacity: 0.28; }
 @keyframes u7-droop {
   0%, 100% { transform: translateY(3px) scale(1.04, .93); }
   50% { transform: translateY(4px) scale(1.05, .92); }
+}
+/* Unit 7 stirs: a pounce before the reels roll. */
+.unit-face.mood-strike .u7-body { animation: u7-pounce .62s cubic-bezier(.2, .9, .25, 1); }
+.unit-face.mood-strike .u7-eyes { animation: u7-focus .62s ease-out; }
+.unit-face.mood-strike .u7-mouth { transform: scale(1.12, 1.5); transform-origin: 60px 67px; }
+@keyframes u7-pounce {
+  0% { transform: translateY(0) scale(1, 1); }
+  22% { transform: translateY(-11px) scale(.94, 1.08); }
+  46% { transform: translateY(-4px) scale(1.07, .93); }
+  62% { transform: translate(-3px, 0) scale(.97, 1.03); }
+  78% { transform: translate(3px, 0) scale(1.02, .98); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+@keyframes u7-focus {
+  0%, 100% { transform: scaleY(1); }
+  30%, 72% { transform: scaleY(.58); }
 }
 
 .act-goal {
@@ -761,6 +796,12 @@ body.feature-room .feature-hint { opacity: 0.28; }
   mask-image: linear-gradient(to bottom, transparent 0%, #000 18%, #000 82%, transparent 100%);
 }
 .reel.spinning .strip { will-change: transform; }
+.reel.settled .strip { animation: reelSettle .18s cubic-bezier(.2, .9, .3, 1); }
+@keyframes reelSettle {
+  0% { transform: translateY(-2px); }
+  55% { transform: translateY(.8px); }
+  100% { transform: translateY(0); }
+}
 
 .feature-hint {
   display: flex;
@@ -1083,6 +1124,11 @@ body.feature-room .feature-strip .skip {
   display: flex;
   flex-direction: column;
   align-items: center;
+  transition: transform .09s ease, box-shadow .12s ease;
+}
+.controls .spin:not(:disabled):active {
+  transform: translateY(2px) scale(.995);
+  box-shadow: 0 3px 10px rgba(245, 197, 66, 0.22);
 }
 .controls .spin small {
   margin-top: 3px;
@@ -1191,7 +1237,9 @@ body.feature-room .feature-strip .skip {
   font-size: clamp(10.5px, 2.9vw, 11.5px);
   letter-spacing: 0.2px;
   cursor: pointer;
+  transition: color .12s ease, background .12s ease, border-color .12s ease, transform .12s ease;
 }
+.tabs button:active { transform: scale(.97); }
 .tabs button.active { color: var(--text); border-color: rgba(245,197,66,0.5); background: var(--panel2); }
 
 /* segmented control inside "How it works" */
@@ -1866,7 +1914,9 @@ html { -webkit-text-size-adjust: 100%; }
   .payline-dot,
   .upgrade,
   .unit-face,
-  .gate-inner {
+  .gate-inner,
+  .reel.settled .strip,
+  .cabinet.kick {
     animation: none !important;
     transition: none !important;
   }

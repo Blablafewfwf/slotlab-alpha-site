@@ -146,6 +146,10 @@ export function spinReel(reelState, finalSymbols, { duration = 620, delay = 0, o
       reel.classList.remove('spinning');
       strip.style.transition = 'none';
       strip.style.transform = 'translateY(0px)';
+      // A 40 ms settle: the reel lands instead of stopping dead. Motion only;
+      // reduced-motion users never see it because the CSS is switched off.
+      reel.classList.add('settled');
+      setTimeout(() => reel.classList.remove('settled'), 200);
       onStop?.();
       resolve();
     }, delay + duration + 40);

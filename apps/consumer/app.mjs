@@ -18,7 +18,7 @@ import {
 import { createVoice, fillLine, CHAPTERS, chaptersFor, epilogueFor, addFragment, hasFragment } from './story.mjs';
 import { mascotSVG, EYE_COLORS, DEFAULT_EYES } from './mascot.mjs';
 import { SHOP_KEY, SHOP_ITEMS, parseShop, buyItem, equipItem } from './shop.mjs';
-import { missionEventForSpin, applyMissionEvent } from './mission-events.mjs';
+import { missionEventForSpin, applyMissionEvent, MISSION_EVENT_ODDS } from './mission-events.mjs';
 import { scoreBreakdown, sparkFor, tagFor } from './mission-score.mjs';
 import {
   t, setCurrentLang, currentLang, LANGS, DEFAULT_LANG,
@@ -205,14 +205,48 @@ function renderUnitFace() {
   if (unitFace) unitFace.innerHTML = mascotSVG({ eyes: state.shop.equipped });
 }
 
+const FACE_MOODS = Object.freeze(['win', 'sulk', 'strike', 'spin']);
+
 let faceMoodTimer = 0;
 /** A short reaction on the voice-bar face. It never blocks anything. */
 function faceMood(mood, ms = 1800) {
   if (!unitFace) return;
-  unitFace.classList.remove('mood-win', 'mood-sulk');
+  const classes = FACE_MOODS.map((m) => `mood-${m}`);
+  unitFace.classList.remove(...classes);
   if (mood) unitFace.classList.add(`mood-${mood}`);
   window.clearTimeout(faceMoodTimer);
-  faceMoodTimer = window.setTimeout(() => unitFace.classList.remove('mood-win', 'mood-sulk'), ms);
+  faceMoodTimer = window.setTimeout(() => unitFace.classList.remove(...classes), ms);
+}
+
+/**
+ * The press you can feel: the cabinet takes the input and Unit 7 leans in.
+ * Nothing here gates the spin; it only answers it.
+ */
+function spinKick() {
+  if (reduceMotion) return;
+  cabinet.classList.add('kick');
+  window.setTimeout(() => cabinet.classList.remove('kick'), 260);
+  faceMood('spin', 900);
+}
+
+/**
+ * The beat between "Unit 7 is about to do something" and the reels rolling.
+ * A tap ends it early, so nobody is ever made to wait for an animation.
+ */
+function eventBeat(ms) {
+  if (reduceMotion) return sleep(100);
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      window.clearTimeout(timer);
+      document.removeEventListener('pointerdown', finish);
+      resolve();
+    };
+    const timer = window.setTimeout(finish, ms);
+    document.addEventListener('pointerdown', finish);
+  });
 }
 
 /** The shop and the balance must be written together, or a reload could keep one and lose the other. */
@@ -1142,6 +1176,7 @@ async function playRound() {
 
     state.busy = true;
     setBusy(true);
+    spinKick();
 
     const stage = currentStage();
     const build = state.run.build;
@@ -1154,8 +1189,12 @@ async function playRound() {
 
     saidThisSpin = false;
     presentMissionEvent(missionEvent);
-    if (missionEvent.multiplier > 1) say('vaultEvent', { mult: missionEvent.multiplier });
-    await sleep(reduceMotion ? 100 : 320);
+    if (missionEvent.multiplier > 1) {
+      say('vaultEvent', { mult: missionEvent.multiplier });
+      faceMood('strike', 1100);
+    }
+    // A stir gets a longer beat than a sleeping spin, and any tap cuts it short.
+    await eventBeat(missionEvent.multiplier > 1 ? 640 : 240);
 
     // The slot and event streams are separate. The event only scales Mission
     // Score; it cannot change the underlying reel outcome or token payout.
@@ -1238,6 +1277,7 @@ async function playRound() {
 
   state.busy = true;
   setBusy(true);
+  spinKick();
   tutorialBeforeSpin();
 
   saidThisSpin = false;
@@ -1739,6 +1779,12 @@ function renderRunActive() {
     <details class="mission-details">
       <summary>${t('run.scoreSummary')}</summary>
       <p>${t('run.scoreNote')}</p>
+      <div class="dim">${t('run.eventOdds', {
+        any: pct(MISSION_EVENT_ODDS.any),
+        two: pct(MISSION_EVENT_ODDS.surge),
+        three: pct(MISSION_EVENT_ODDS.flare),
+        oneIn: Math.round(1 / MISSION_EVENT_ODDS.any),
+      })}</div>
     </details>
     <div class="run-actions">
       <button class="btn-ghost2" id="abandonRunBtn">${t('run.abandon')}</button>
@@ -1976,6 +2022,9 @@ function renderFair(target = panel) {
 // ---------------------------------------------------------------- misc
 
 function fmt(n) { return Number(n).toLocaleString('en-US'); }
+
+/** A probability as a percentage without trailing zeros: 0.042 -> "4.2". */
+const pct = (v) => String(Number((v * 100).toFixed(2)));
 
 function toast(msg) { toastEl.textContent = msg; toastEl.classList.add('show'); clearTimeout(toastEl._t); toastEl._t = setTimeout(() => toastEl.classList.remove('show'), 2200); }
 
