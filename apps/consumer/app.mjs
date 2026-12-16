@@ -8,10 +8,11 @@ import { sha256Hex } from '../../src/core/sha256.mjs';
 import { computeTheory } from '../../src/core/par.mjs';
 import { DEFAULT_BET, BET_PRESETS, WILD, SCATTER, PAYTABLE, SCATTER_PAYS, FREE_SPINS, buyPrice, BUY_BONUS } from '../../src/core/config.mjs';
 import { scatterCells } from '../../src/core/evaluate.mjs';
-import { spinAll, createReel, paintGrid, decorativeGrid } from './reel.mjs';
+import { spinAll, createReel, paintGrid, decorativeGrid, scatterCountPerColumn } from './reel.mjs';
 import {
   spinSound, featureUnlockSound, setMuted, lineTickSound, anticipationSound, tierSound,
-  reelStopSound, upgradeSound, missionEventSound, actClearSound, actFailSound, runCompleteSound,
+  reelStopSound, scatterStopSound, upgradeSound, missionEventSound, actClearSound, actFailSound,
+  runCompleteSound,
   impactSound, startMusic, stopMusic, pauseMusic, resumeMusic, duckMusic,
   setMusicMode, setFeatureEnergy, vaultDoorSound, featureDoneSound, vaultMultiplierSound,
 } from './audio.mjs';
@@ -693,6 +694,11 @@ function shouldAnticipate(grid) {
 async function animate(round, duration = 640, { show = true, reveal = show } = {}) {
   const base = round.base;
   const anticipate = show && shouldAnticipate(base.grid);
+  // Scatters are counted as each reel lands, not from the middle cell. A
+  // scatter in the top or bottom row used to be silent; every scatter now
+  // rings, and each ring is pitched above the one before it.
+  const scatterCols = scatterCountPerColumn(base.grid);
+  let scattersSeen = 0;
 
   if (anticipate) {
     say('anticipate');
@@ -704,7 +710,13 @@ async function animate(round, duration = 640, { show = true, reveal = show } = {
     duration,
     stagger: duration > 400 ? 70 : 30,
     slowLast: anticipate ? 1100 : 0,
-    onReelStop: (index, symbol) => reelStopSound(index, symbol),
+    onReelStop: (index, symbol) => {
+      reelStopSound(index, symbol);
+      if (scatterCols[index]) {
+        scattersSeen += scatterCols[index];
+        scatterStopSound(scattersSeen);
+      }
+    },
   });
 
   cabinet.classList.remove('anticipating');

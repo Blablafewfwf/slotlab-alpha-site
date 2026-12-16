@@ -11,6 +11,15 @@ export const REEL_COUNT = 5;
 export const REEL_ROWS = 3;
 const FILLER = 8; // extra filler cells beyond the visible 3
 
+/**
+ * How many scatters each reel is showing, for the stop sound. Counts the whole
+ * column, not the middle cell: a scatter in the top or bottom row is still a
+ * scatter and must ring like one.
+ */
+export function scatterCountPerColumn(grid, scatter = 'SCATTER') {
+  return grid.map((col) => col.filter((s) => s === scatter).length);
+}
+
 export function glyphFor(sym) {
   switch (sym) {
     case '10': return '10';

@@ -44,11 +44,9 @@ export function spinSound() {
 }
 
 /** A quiet, ascending reel-stop chime; the final symbol is already decided. */
-export function reelStopSound(index, symbol = '') {
+export function reelStopSound(index) {
   const notes = [262, 330, 392, 494, 587];
-  const freq = notes[index % notes.length];
-  tone(freq, 0, 0.075, 0.028, 'sine');
-  if (symbol === 'SCATTER') tone(freq * 2, 0.018, 0.11, 0.018, 'triangle');
+  tone(notes[index % notes.length], 0, 0.075, 0.028, 'sine');
 }
 
 export function upgradeSound(tag = 'core') {
@@ -114,9 +112,23 @@ export function bigWinSound() {
   [523, 659, 784, 1047, 1319, 1568, 2093].forEach((f, i) => tone(f, i * 0.11, 0.3, 0.12));
 }
 
-export function scatterSound() {
-  tone(880, 0, 0.1, 0.1);
-  tone(1109, 0.08, 0.1, 0.1);
+/**
+ * A reel landing on a SCATTER, and the sound the rest of the spin is built on.
+ *
+ * It is deliberately not the ordinary reel chime: a bell with a body under it.
+ * The pitch climbs a bright arpeggio with every scatter already on the grid
+ * (A5, C#6, E6, A6, C7), so the third and fourth scatter are the *same sound,
+ * higher*, which is what makes the last reels feel like they are being pulled
+ * toward the feature rather than just stopping.
+ */
+export function scatterStopSound(step = 1) {
+  const notes = [880, 1109, 1319, 1760, 2093];
+  const freq = notes[Math.min(notes.length, Math.max(1, step)) - 1];
+  tone(freq, 0, 0.16, 0.085, 'triangle');
+  tone(freq * 1.5, 0.02, 0.24, 0.03, 'sine');
+  tone(freq * 2, 0.05, 0.1, 0.018, 'sine');
+  // a low body, so the bell has weight instead of sounding like a UI beep
+  tone(freq / 4, 0, 0.24, 0.045, 'sine');
 }
 
 /** A short, rising vault-unlock sting when the real free-spin feature lands. */
@@ -131,13 +143,24 @@ export function lineTickSound() {
 }
 
 /**
- * The fifth reel is slowing because the feature is genuinely landing.
- * Three low pulses, rising — tension, not a melody.
+ * The wait while the last reel is slowed because the feature is genuinely
+ * landing. It is the scatter bell's own notes, stretched into a pulse train
+ * that climbs for ~2.1 s and lands one bright note as the reel arrives, plus
+ * sub heartbeats for weight. Suspense, not a melody: the same sound rising,
+ * so the trigger feels earned rather than accompanied.
  */
 export function anticipationSound() {
-  tone(110, 0, 0.16, 0.09, 'sawtooth');
-  tone(131, 0.22, 0.16, 0.09, 'sawtooth');
-  tone(165, 0.44, 0.26, 0.1, 'sawtooth');
+  const steps = [262, 294, 330, 370, 415, 466, 523, 587, 659, 740, 831, 932, 1047];
+  steps.forEach((freq, i) => {
+    const when = 0.02 + i * 0.17;
+    tone(freq, when, 0.12, 0.03, 'triangle');
+    // The top of the climb gets a bright octave, so the last second reads as
+    // "something is about to happen" rather than a metronome.
+    if (i >= 8) tone(freq * 2, when + 0.01, 0.06, 0.016, 'sine');
+  });
+  for (let i = 0; i < 8; i++) tone(74, 0.02 + i * 0.28, 0.14, 0.045, 'sine');
+  // The arrival, timed to the slow reel's landing.
+  tone(1568, 0.02 + steps.length * 0.17, 0.24, 0.05, 'triangle');
 }
 
 /** Win stings scaled to the presentation tier. */
